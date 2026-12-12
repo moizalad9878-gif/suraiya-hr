@@ -116,6 +116,7 @@
 
         <!-- Add Employee CTA -->
         <button onclick="exportLockedData()" class="admin-only text-xs sm:text-sm px-3.5 py-2 rounded-lg bg-white text-slate-900 font-semibold shadow">🔒 Save changes</button>
+        <button onclick="openGhDlg()" class="admin-only text-xs sm:text-sm px-3.5 py-2 rounded-lg bg-white text-slate-900 font-semibold shadow">☁️ GitHub auto-save</button>
         <button id="addEmployeeTopBtn" onclick="openEmployeeModal()" class="admin-only bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-lg shadow transition">
           + Add Employee
         </button>
@@ -2173,6 +2174,180 @@
       showToast('Locked file downloaded. Upload it to GitHub to update the website.','success');}
     finally{b.disabled=false;b.textContent='Download data.enc.json';}
   };
+})();
+</script>
+
+
+<style>
+  #ghDlg{border:0;border-radius:16px;padding:0;max-width:420px;width:calc(100% - 32px)} #ghDlg::backdrop{background:rgba(15,38,44,.6)}
+  #ghDlg .lk-card{max-width:none;box-shadow:none;max-height:85vh;overflow:auto}
+  #ghDlg .gh-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  #ghDlg .gh-row button{flex:1;padding:9px;border:1px solid #c9d6d3;border-radius:10px;background:#fff;cursor:pointer;font-size:.8rem;font-weight:600}
+  #ghDlg .gh-note{font-size:.72rem;color:#5b7176;margin:6px 0 0}
+  #ghPill{position:fixed;right:12px;bottom:12px;z-index:60;font:600 12px 'Manrope','Segoe UI',sans-serif;padding:7px 12px;border-radius:999px;background:#fff;border:1px solid #c9d6d3;color:#14323a;box-shadow:0 4px 14px -6px rgba(0,0,0,.3);display:none;cursor:pointer}
+  #ghPill.ok{border-color:#2f8f5b;color:#1f6b42} #ghPill.err{border-color:#c4314b;color:#c4314b} #ghPill.busy{border-color:#b7791f;color:#8a5a12}
+</style>
+<div id="ghPill" onclick="openGhDlg()" title="GitHub auto-save status"></div>
+<dialog id="ghDlg"><div class="lk-card">
+  <h1>GitHub auto-save</h1>
+  <p>Every change to employees is locked (encrypted) and saved to GitHub automatically. Backups go to a separate repository.</p>
+  <label>Website repository (owner/name)</label><input id="ghRepo" placeholder="moizalad9878-gif/suraiya-hr" />
+  <label>Branch</label><input id="ghBranch" placeholder="main" />
+  <label>GitHub token</label><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_..." />
+  <label>Backup repository (optional, private, owner/name)</label><input id="ghBkRepo" placeholder="moizalad9878-gif/suraiya-hr-backups" />
+  <label>Viewer password (the one HR uses)</label><input id="ghView" type="password" autocomplete="new-password" />
+  <label>Viewer password again</label><input id="ghView2" type="password" autocomplete="new-password" />
+  <p class="gh-note">The Viewer password is kept only in this page's memory and is asked again after every login. The token is stored in this browser only.</p>
+  <button class="lk-go" id="ghSaveBtn" type="button" onclick="ghEnable()">Save settings and turn on</button>
+  <div class="gh-row">
+    <button type="button" onclick="ghBackupNow(true)">Backup now</button>
+    <button type="button" onclick="document.getElementById('ghFile').click()">Restore from backup file</button>
+    <button type="button" onclick="ghDisable()">Turn off and remove token</button>
+    <button type="button" onclick="document.getElementById('ghDlg').close()">Close</button>
+  </div>
+  <input id="ghFile" type="file" accept=".json" style="display:none" onchange="ghRestore(this)" />
+  <div class="lk-msg" id="ghErr"></div>
+</div></dialog>
+<script>
+(function(){
+  const TE=new TextEncoder(),TD=new TextDecoder(),ITER=600000,KEY='suraiya_gh_cfg_v1',LB='suraiya_gh_lastbackup';
+  const $=id=>document.getElementById(id);
+  const b64=b=>{const u=new Uint8Array(b);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s);};
+  const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  async function dk(pw,salt){const k=await crypto.subtle.importKey('raw',TE.encode(pw),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ITER,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+  async function seal(pw,obj){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+    const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await dk(pw,salt),TE.encode(JSON.stringify(obj)));return {salt:b64(salt),iv:b64(iv),ct:b64(ct)};}
+  async function unseal(pw,box){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(box.iv)},await dk(pw,unb64(box.salt)),unb64(box.ct));return JSON.parse(TD.decode(pt));}
+
+  let cfg={repo:'moizalad9878-gif/suraiya-hr',branch:'main',token:'',bkRepo:''};
+  try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(_){}
+  let adminPw=null,viewPw=null,lastHash=null,pending=null,busy=false,loggedIn=false,bkBusy=false;
+  const isAdmin=()=>loggedIn&&window.__role==='Admin'&&adminPw;
+  const snap=()=>JSON.stringify(state.employees);
+  const on=()=>isAdmin()&&cfg.token&&cfg.repo&&viewPw;
+
+  function pill(kind,text){const p=$('ghPill');if(!isAdmin()){p.style.display='none';return;}p.style.display='block';p.className=kind;p.textContent=text;}
+  function status(){
+    if(!isAdmin())return;
+    if(!cfg.token)return pill('err','☁️ GitHub auto-save: OFF (click to set up)');
+    if(!viewPw)return pill('err','☁️ Click to turn on auto-save (Viewer password needed)');
+    if(snap()!==lastHash)return pill('busy','☁️ Unsaved changes...');
+  }
+  async function errText(r){try{const j=await r.json();return r.status+' '+(j.message||'');}catch(_){return String(r.status);}}
+  function hdr(){return {Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};}
+  async function putFile(repo,path,text,msg){
+    const url='https://api.github.com/repos/'+repo+'/contents/'+path.split('/').map(encodeURIComponent).join('/');
+    for(let i=0;i<3;i++){
+      let sha;const g=await fetch(url+'?ref='+encodeURIComponent(cfg.branch)+'&t='+Date.now(),{headers:hdr(),cache:'no-store'});
+      if(g.ok){sha=(await g.json()).sha;}else if(g.status!==404){throw new Error('GitHub '+await errText(g));}
+      const p=await fetch(url,{method:'PUT',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify({message:msg,content:b64(TE.encode(text)),branch:cfg.branch,sha})});
+      if(p.ok)return;
+      if(p.status===409||p.status===422)continue;
+      throw new Error('GitHub '+await errText(p));
+    }
+    throw new Error('GitHub conflict, try again');
+  }
+  async function pushData(){
+    if(busy||!on())return;
+    const cur=snap();if(cur===lastHash)return;
+    if(!state.employees.length){pill('err','☁️ Not saved: employee list is empty');return;}
+    busy=true;pill('busy','☁️ Saving to GitHub...');
+    try{
+      const file={v:1,Admin:await seal(adminPw,{role:'Admin',employees:state.employees}),Viewer:await seal(viewPw,{role:'Viewer',employees:state.employees})};
+      await putFile(cfg.repo,'data.enc.json',JSON.stringify(file),'Update employee data '+new Date().toISOString());
+      lastHash=cur;pill('ok','☁️ Saved to GitHub '+new Date().toLocaleTimeString());
+    }catch(e){pill('err','☁️ Save failed: '+e.message+' (click)');console.error(e);}
+    finally{busy=false;}
+  }
+  function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+'-'+p(d.getMinutes());}
+  window.ghBackupNow=async function(manual){
+    const err=$('ghErr');if(err)err.textContent='';
+    if(!isAdmin()||!cfg.token||!cfg.bkRepo){const m='Backup repository and token are not set up.';if(manual&&err)err.textContent=m;return;}
+    if(bkBusy)return;bkBusy=true;
+    try{
+      const name='backups/backup_'+stamp()+'.enc.json';
+      const box=await seal(adminPw,{type:'backup',createdAt:new Date().toISOString(),employees:state.employees,auditLogs:state.auditLogs,cycleNumber:state.cycleNumber,cycleStartIso:state.cycleStartIso});
+      await putFile(cfg.bkRepo,name,JSON.stringify({v:1,Admin:box}),'Backup '+new Date().toISOString());
+      localStorage.setItem(LB,String(Date.now()));
+      showToast('Backup saved to GitHub: '+name,'success');
+    }catch(e){showToast('GitHub backup failed: '+e.message,'error');if(manual&&err)err.textContent='Backup failed: '+e.message;}
+    finally{bkBusy=false;}
+  };
+  function backupDue(){if(!isAdmin()||!cfg.token||!cfg.bkRepo)return;
+    let last=0;try{last=+localStorage.getItem(LB)||0;}catch(_){}
+    if(Date.now()-last>=24*3600*1000)window.ghBackupNow(false);}
+
+  window.openGhDlg=function(){
+    if(!isAdmin())return;
+    $('ghRepo').value=cfg.repo;$('ghBranch').value=cfg.branch;$('ghBkRepo').value=cfg.bkRepo;
+    $('ghToken').value='';$('ghToken').placeholder=cfg.token?'Token saved (leave empty to keep)':'github_pat_...';
+    $('ghView').value=viewPw||'';$('ghView2').value=viewPw||'';$('ghErr').textContent='';
+    $('ghDlg').showModal();
+  };
+  window.ghEnable=async function(){
+    const err=$('ghErr');err.textContent='';
+    const repo=$('ghRepo').value.trim(),br=$('ghBranch').value.trim()||'main',bk=$('ghBkRepo').value.trim(),tok=$('ghToken').value.trim()||cfg.token;
+    const v1=$('ghView').value,v2=$('ghView2').value;
+    if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){err.textContent='Website repository must look like owner/name.';return;}
+    if(bk&&!/^[\w.-]+\/[\w.-]+$/.test(bk)){err.textContent='Backup repository must look like owner/name.';return;}
+    if(!tok){err.textContent='Paste your GitHub token.';return;}
+    if(v1.length<10||v1!==v2){err.textContent='Viewer password: at least 10 characters, typed the same twice.';return;}
+    if(v1===adminPw){err.textContent='Viewer password must be different from the Admin password.';return;}
+    const b=$('ghSaveBtn');b.disabled=true;b.textContent='Checking...';
+    try{
+      try{const r=await fetch('data.enc.json',{cache:'no-store'});const f=await r.json();await unseal(v1,f.Viewer);}
+      catch(_){if(!confirm('This Viewer password is DIFFERENT from the one HR uses now. If you continue, HR must use this new password. Continue?'))return;}
+      cfg={repo,branch:br,token:tok,bkRepo:bk};viewPw=v1;
+      localStorage.setItem(KEY,JSON.stringify(cfg));
+      lastHash=null;pending=null;
+      await pushData();
+      if(!ghOk()){err.textContent='Could not save to GitHub. Check the token and repository name.';return;}
+      $('ghDlg').close();
+      if(cfg.bkRepo)window.ghBackupNow(false);
+    }finally{b.disabled=false;b.textContent='Save settings and turn on';}
+  };
+  const ghOk=()=>$('ghPill').classList.contains('ok');
+  window.ghDisable=function(){
+    if(!confirm('Turn off GitHub auto-save and remove the token from this browser?'))return;
+    cfg.token='';viewPw=null;try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(_){}
+    $('ghDlg').close();status();
+  };
+  window.ghRestore=async function(inp){
+    const err=$('ghErr');err.textContent='';const f=inp.files[0];inp.value='';if(!f||!isAdmin())return;
+    try{
+      const file=JSON.parse(await f.text());const p=await unseal(adminPw,file.Admin);
+      if(!Array.isArray(p.employees)||!p.employees.length)throw new Error('no employees in this file');
+      if(!confirm('Replace ALL current data with this backup ('+p.employees.length+' employees, made '+(p.createdAt||'?')+')?'))return;
+      state.employees=p.employees;if(Array.isArray(p.auditLogs))state.auditLogs=p.auditLogs;
+      renderAll();$('ghDlg').close();showToast('Backup restored. It will be saved to GitHub automatically.','success');
+    }catch(e){err.textContent='Could not open this file with your Admin password: '+e.message;}
+  };
+
+  const _unlock=window.unlockApp;
+  window.unlockApp=async function(e){
+    const pw=$('lockPass').value,who=$('lockUser').value;
+    const r=await _unlock(e);
+    if(window.__role==='Admin'&&who==='Admin'&&$('lockScreen').style.display==='none'){
+      adminPw=pw;loggedIn=true;lastHash=snap();pending=null;
+      if(!cfg.token){status();}
+      else{status();setTimeout(()=>{if(!viewPw)window.openGhDlg();},600);}
+      setTimeout(backupDue,3000);
+    }
+    return r;
+  };
+  const _bk=window.runAutoBackupNow;
+  window.runAutoBackupNow=function(){_bk.apply(this,arguments);if(isAdmin()&&cfg.bkRepo&&cfg.token)window.ghBackupNow(false);};
+  setInterval(()=>{
+    if(!isAdmin())return;
+    const cur=snap();
+    if(cur===lastHash){pending=null;return;}
+    if(!on()){status();return;}
+    if(cur!==pending){pending=cur;pill('busy','☁️ Unsaved changes...');return;}
+    pushData();
+  },4000);
+  setInterval(backupDue,30*60*1000);
+  addEventListener('beforeunload',e=>{if(isAdmin()&&snap()!==lastHash){e.preventDefault();e.returnValue='';}});
 })();
 </script>
 
