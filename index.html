@@ -1,0 +1,2180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suraiya HR — UAE Employee & Visa Compliance CRM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Manrope', 'Segoe UI', Tahoma, sans-serif; background-color: #f1f5f4; color: #14323a; }
+    .tab-btn.active { background-color: #0f172a; color: #ffffff; }
+    .modal-backdrop { background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px); }
+
+    /* ===== Suraiya HR visual refresh ===== */
+    :root { --ink:#14323a; --paper:#f1f5f4; --line:#dbe4e2; --accent:#0b7a75; --accent-dark:#085f5b;
+            --ok:#2f8f5b; --soon:#b7791f; --crit:#d9622b; --over:#c4314b; }
+    body { letter-spacing: -0.005em; }
+    body header.sticky { background: var(--ink) !important; border-bottom: 3px solid var(--accent) !important; }
+    body header .text-slate-400 { color: #a9c1c4 !important; }
+    body header .bg-slate-800 { background: rgba(255,255,255,.07) !important; border-color: rgba(255,255,255,.14) !important; }
+    body header .bg-slate-800:hover { background: rgba(255,255,255,.14) !important; }
+    body header .bg-slate-950\/70, body .bg-slate-950\/70 { background: #0f262c !important; }
+
+    .tab-btn { color: #b9cfd1; border-radius: 10px; }
+    .tab-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .tab-btn.active { background: #fff !important; color: var(--ink) !important; box-shadow: 0 1px 0 rgba(0,0,0,.15); }
+
+    body .bg-emerald-500 { background-color: var(--accent) !important; color: #fff !important; }
+    body .hover\:bg-emerald-400:hover { background-color: var(--accent-dark) !important; }
+
+    main .bg-white.rounded-xl, .modal-backdrop .bg-white { border-radius: 14px; border-color: var(--line) !important;
+      box-shadow: 0 1px 2px rgba(20,50,58,.06), 0 6px 18px -8px rgba(20,50,58,.12) !important; }
+    main h2 { color: var(--ink); letter-spacing: -0.015em; }
+
+    /* KPI tiles: quiet card, one coloured edge, big tabular number */
+    [onclick^="filterByCompliance"] { border: 1px solid var(--line) !important; border-left-width: 5px !important; padding: 16px 18px !important; }
+    [onclick^="filterByCompliance"]:hover { transform: translateY(-1px); box-shadow: 0 8px 20px -10px rgba(20,50,58,.3) !important; }
+    [onclick^="filterByCompliance"] p[id^="kpi"] { font-size: 2.1rem; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+    [onclick="filterByCompliance('ALL')"] { border-left-color: var(--ink) !important; }
+    [onclick="filterByCompliance('VALID')"] { border-left-color: var(--ok) !important; }
+    [onclick="filterByCompliance('UPCOMING')"] { border-left-color: var(--soon) !important; }
+    [onclick="filterByCompliance('CRITICAL')"] { border-left-color: var(--crit) !important; }
+    [onclick="filterByCompliance('EXPIRED')"] { border-left-color: var(--over) !important; }
+
+    /* Tables */
+    table { font-variant-numeric: tabular-nums; }
+    thead th { background: #e8efed !important; color: var(--ink) !important; font-weight: 700 !important; border-bottom: 1px solid var(--line) !important; }
+    tbody tr { transition: background-color .12s; }
+    tbody tr:hover { background: #f3f8f7; }
+    tbody td { border-color: #e7eeec !important; }
+
+    /* Forms and focus */
+    input, select, textarea { border-radius: 10px !important; border-color: #c9d6d3 !important; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent) !important; outline-offset: 1px; border-color: var(--accent) !important; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button { border-radius: 10px; }
+
+    @media (max-width: 640px) {
+      main { padding-left: 12px !important; padding-right: 12px !important; }
+      [onclick^="filterByCompliance"] p[id^="kpi"] { font-size: 1.7rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    @media print { :root { --paper:#fff; } }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .print-only-container { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+      @page { size: A4; margin: 12mm; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="no-print bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center font-extrabold text-slate-950 text-lg shadow">
+          SH
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">Suraiya HR Compliance CRM</h1>
+            <span id="roleBadge" class="text-xs px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              Admin
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">UAE HR, PRO, Passport, Visa & Emirates ID Lifecycle Tracker</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Folder Status Pill -->
+        <button onclick="switchTab('storage')" id="headerFolderStatus" class="flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          <span id="folderDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="folderStatusLabel">Local Folder: Not Linked</span>
+        </button>
+
+        <!-- Role Switcher -->
+        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700">
+          <button id="roleAdminBtn" onclick="setRole('Admin')" class="text-xs px-2.5 py-1 rounded-md font-medium bg-emerald-500 text-slate-950">
+            Admin
+          </button>
+          <button id="roleViewerBtn" onclick="setRole('Staff/Viewer')" class="text-xs px-2.5 py-1 rounded-md font-medium text-slate-300 hover:text-white">
+            Staff / Viewer
+          </button>
+        </div>
+
+        <!-- Alerts Bell -->
+        <button onclick="switchTab('dashboard')" class="relative p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700" title="Expiry Alerts">
+          <span class="text-sm">🔔</span>
+          <span id="alertCountBadge" class="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+
+        <!-- Add Employee CTA -->
+        <button onclick="exportLockedData()" class="admin-only text-xs sm:text-sm px-3.5 py-2 rounded-lg bg-white text-slate-900 font-semibold shadow">🔒 Save changes</button>
+        <button id="addEmployeeTopBtn" onclick="openEmployeeModal()" class="admin-only bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-lg shadow transition">
+          + Add Employee
+        </button>
+      </div>
+    </div>
+
+    <!-- Sub-Navigation Tabs -->
+    <div class="bg-slate-950/70 border-t border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center gap-1.5 overflow-x-auto">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="tab-btn active text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg whitespace-nowrap transition">
+          Compliance Dashboard
+        </button>
+        <button data-tab="employees" onclick="switchTab('employees')" class="tab-btn text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white whitespace-nowrap transition">
+          Employee Directory
+        </button>
+        <button data-tab="excel" onclick="switchTab('excel')" class="tab-btn text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white whitespace-nowrap transition">
+          Excel Import / Export
+        </button>
+        <button data-tab="prints" onclick="switchTab('prints')" class="tab-btn text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white whitespace-nowrap transition">
+          Print & PDF Reports
+        </button>
+        <button data-tab="storage" onclick="switchTab('storage')" class="tab-btn text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white whitespace-nowrap transition">
+          Folder & 24h/30d Backup
+        </button>
+        <button data-tab="audit" onclick="switchTab('audit')" class="tab-btn text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white whitespace-nowrap transition">
+          Activity Log
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toastContainer" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Main Workspace -->
+  <main class="no-print flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div onclick="filterByCompliance('ALL')" class="cursor-pointer bg-white rounded-xl p-4 border border-slate-200 shadow-sm hover:border-slate-400 transition">
+          <p class="text-xs font-medium text-slate-500">Total Employees</p>
+          <p id="kpiTotal" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+          <p class="text-[11px] text-slate-400 mt-1">Click to view all</p>
+        </div>
+        <div onclick="filterByCompliance('VALID')" class="cursor-pointer bg-white rounded-xl p-4 border border-emerald-200 shadow-sm hover:border-emerald-400 transition">
+          <p class="text-xs font-semibold text-emerald-700">Valid (&gt; 90 Days)</p>
+          <p id="kpiValid" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+          <p class="text-[11px] text-emerald-600/80 mt-1">No immediate action</p>
+        </div>
+        <div onclick="filterByCompliance('UPCOMING')" class="cursor-pointer bg-white rounded-xl p-4 border border-amber-200 shadow-sm hover:border-amber-400 transition">
+          <p class="text-xs font-semibold text-amber-700">Upcoming (60–90d)</p>
+          <p id="kpiUpcoming" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+          <p class="text-[11px] text-amber-700/80 mt-1">Prep renewal docs</p>
+        </div>
+        <div onclick="filterByCompliance('CRITICAL')" class="cursor-pointer bg-white rounded-xl p-4 border border-orange-300 shadow-sm hover:border-orange-500 transition">
+          <p class="text-xs font-semibold text-orange-700">Critical (&le; 30 Days)</p>
+          <p id="kpiCritical" class="text-2xl font-bold text-orange-600 mt-1">0</p>
+          <p class="text-[11px] text-orange-700/80 mt-1">30 / 15 / 7d urgent alerts</p>
+        </div>
+        <div onclick="filterByCompliance('EXPIRED')" class="cursor-pointer bg-white rounded-xl p-4 border border-rose-300 shadow-sm hover:border-rose-500 transition col-span-2 sm:col-span-1">
+          <p class="text-xs font-semibold text-rose-700">Expired / Overdue</p>
+          <p id="kpiExpired" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+          <p class="text-[11px] text-rose-700/80 mt-1">Fine risk — act now</p>
+        </div>
+      </div>
+
+      <!-- Alert Center & Sponsor Breakdown -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Automated Expiry Alerts Feed -->
+        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Automated Document Expiry Alert Queue</h2>
+              <p class="text-xs text-slate-500">Monitors Visa, Emirates ID, Passport, and Medical Insurance deadlines</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="sendAlertDigest('Email')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">
+                ✉️ Send Email Digest
+              </button>
+              <button onclick="sendAlertDigest('WhatsApp/Telegram')" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-medium border border-emerald-200">
+                💬 Send WhatsApp Alert
+              </button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-end gap-2 mb-3 p-3 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="flex-1 min-w-[160px]"><label class="block text-[11px] font-semibold text-slate-600 mb-1">Alert WhatsApp number (with country code)</label>
+              <input id="notifyPhone" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg" placeholder="+971501234567" /></div>
+            <div class="flex-1 min-w-[160px]"><label class="block text-[11px] font-semibold text-slate-600 mb-1">Alert email address</label>
+              <input id="notifyEmail" type="email" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg" placeholder="pro@company.com" /></div>
+            <button onclick="saveNotifySettings()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-900 text-white font-medium">Save</button>
+          </div>
+          <div id="alertFeedList" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Sponsor / Company Summary & Backup Status -->
+        <div class="space-y-6">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+            <h2 class="text-base font-bold text-slate-900 mb-3">Sponsor / Company Breakdown</h2>
+            <div id="sponsorBreakdownList" class="space-y-3 text-sm"></div>
+          </div>
+
+          <div class="bg-slate-900 text-white rounded-xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold">24h Auto-Backup & 30d Cycle</h3>
+              <span id="dashCycleBadge" class="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold">Day 1 / 30</span>
+            </div>
+            <p id="dashLastBackupText" class="text-xs text-slate-300 mb-3">Checking backup schedule...</p>
+            <button onclick="runAutoBackupNow(true)" class="w-full py-2 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition">
+              Run 24h Backup Snapshot Now
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: EMPLOYEE DIRECTORY ==================== -->
+    <section id="tab-employees" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Global Instant Search</label>
+            <input id="searchInput" oninput="renderEmployeeTable()" type="text" placeholder="Search Name, Emp ID, Passport, EID, Visa File, Mobile..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Compliance Status</label>
+            <select id="filterCompliance" onchange="renderEmployeeTable()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option value="ALL">All Statuses</option>
+              <option value="EXPIRED">Expired / Overdue</option>
+              <option value="CRITICAL">Critical (&le; 30 Days)</option>
+              <option value="UPCOMING">Upcoming (60–90 Days)</option>
+              <option value="VALID">Valid (&gt; 90 Days)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Sponsor / Company</label>
+            <select id="filterSponsor" onchange="renderEmployeeTable()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option value="ALL">All Companies</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Employment Status</label>
+            <select id="filterEmpStatus" onchange="renderEmployeeTable()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option value="ALL">All Employment</option>
+              <option value="Active">Active</option>
+              <option value="On Leave">On Leave</option>
+              <option value="Resigned">Resigned</option>
+              <option value="Terminated">Terminated</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500">
+          <div class="flex items-center gap-3">
+            <span id="directoryCountLabel">Showing 0 employees</span>
+            <select id="filterNationality" onchange="renderEmployeeTable()" class="px-2.5 py-1 border border-slate-300 rounded-md bg-white text-xs text-slate-700">
+              <option value="ALL">All Nationalities</option>
+            </select>
+            <button onclick="resetFilters()" class="text-emerald-700 hover:underline font-medium">Reset Filters</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="exportFilteredExcel()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium">
+              ⬇️ Export Filtered Excel (.xlsx)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Employee Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                <th class="py-3 px-4">Employee & ID</th>
+                <th class="py-3 px-4">Sponsor & Role</th>
+                <th class="py-3 px-4">Passport Expiry</th>
+                <th class="py-3 px-4">Visa Expiry & File</th>
+                <th class="py-3 px-4">Emirates ID Expiry</th>
+                <th class="py-3 px-4">Overall Status</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="employeeTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: EXCEL IMPORT / EXPORT ==================== -->
+    <section id="tab-excel" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Template & Mode -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <h2 class="text-base font-bold text-slate-900">1. Download Template & Import Mode</h2>
+          <p class="text-xs text-slate-600">Download a pre-formatted Excel or CSV template containing all CRM fields, or upload your existing HR/PRO spreadsheet.</p>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <button onclick="downloadTemplate('xlsx')" class="flex-1 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+              📊 Download .XLSX Template
+            </button>
+            <button onclick="downloadTemplate('csv')" class="flex-1 py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border border-slate-300">
+              📄 Download .CSV Template
+            </button>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100">
+            <label class="block text-xs font-semibold text-slate-700 mb-2">Import Handling Mode</label>
+            <div class="space-y-2 text-xs">
+              <label class="flex items-start gap-2 p-2.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50">
+                <input type="radio" name="importMode" value="upsert" checked class="mt-0.5" />
+                <div>
+                  <span class="font-semibold text-slate-900">Upsert (Add New + Update Existing)</span>
+                  <p class="text-slate-500">Matches by Employee ID or Passport No. to update renewed dates or insert new staff.</p>
+                </div>
+              </label>
+              <label class="flex items-start gap-2 p-2.5 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50">
+                <input type="radio" name="importMode" value="add_only" class="mt-0.5" />
+                <div>
+                  <span class="font-semibold text-slate-900">Add New Only (Skip Duplicates)</span>
+                  <p class="text-slate-500">Flags existing Passport or Emirates ID numbers and skips overwriting records.</p>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- File Dropzone -->
+        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <h2 class="text-base font-bold text-slate-900">2. Upload & Validate Excel / CSV File</h2>
+          <label id="excelDropzone" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-xl p-8 text-center cursor-pointer bg-slate-50/60 transition">
+            <span class="text-3xl mb-2">📥</span>
+            <span class="text-sm font-semibold text-slate-800">Click to select an .xlsx, .xls, or .csv file</span>
+            <span class="text-xs text-slate-500 mt-1">Automatically normalizes dates, checks required fields, and detects duplicates</span>
+            <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelFileSelect(event)" class="hidden" />
+          </label>
+
+          <!-- Validation Preview -->
+          <div id="excelPreviewBox" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200">
+              <div id="excelSummaryBadges" class="flex flex-wrap items-center gap-2 text-xs"></div>
+              <button id="commitExcelImportBtn" onclick="commitExcelImport()" class="admin-only px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow">
+                ✓ Apply Valid Rows to CRM
+              </button>
+            </div>
+            <div class="overflow-x-auto max-h-64 border border-slate-200 rounded-lg">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-100 text-slate-700 sticky top-0">
+                  <tr>
+                    <th class="py-2 px-3">Row</th>
+                    <th class="py-2 px-3">Validation</th>
+                    <th class="py-2 px-3">Full Name</th>
+                    <th class="py-2 px-3">Passport No.</th>
+                    <th class="py-2 px-3">Emirates ID</th>
+                    <th class="py-2 px-3">Visa Expiry</th>
+                    <th class="py-2 px-3">Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="excelPreviewBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PRINT & PDF REPORTS ==================== -->
+    <section id="tab-prints" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Standardized A4 Print & PDF Document Generator</h2>
+            <p class="text-xs text-slate-500">Generate clean A4 profile sheets, merged document bundles (Passport, Visa, EID), or compliance roster reports</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="printEmployeeSelect" onchange="renderPrintPreview()" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+            </select>
+            <select id="printDocType" onchange="renderPrintPreview()" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option value="profile">Single Employee Profile Sheet (A4)</option>
+              <option value="bundle">Merged Document Bundle (Passport + Visa + EID)</option>
+              <option value="expiry60">Report: Visas / Docs Expiring Soon</option>
+              <option value="roster">Report: Master Active Employee Roster</option>
+            </select>
+            <button onclick="triggerPrint()" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
+              🖨️ Print / Save as PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live A4 Preview Card -->
+      <div id="printPreviewWrapper" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8"></div>
+    </section>
+
+    <!-- ==================== TAB 5: FOLDER & 24H/30D BACKUP ==================== -->
+    <section id="tab-storage" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Local Folder Persistence -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900">Direct Local Folder Sync</h2>
+            <span id="storageApiBadge" class="text-xs px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-700">Checking API...</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Link a folder on your computer (e.g., <code class="bg-slate-100 px-1 py-0.5 rounded">C:\VisaCRM_Data</code>). Every time you add, edit, delete, or import records, the CRM automatically updates:
+          </p>
+          <ul class="text-xs text-slate-700 space-y-1 bg-slate-50 p-3.5 rounded-lg border border-slate-200 font-mono">
+            <li>• crm_database.json (all employee records & cycle state)</li>
+            <li>• employees_snapshot.xlsx (live Excel mirror)</li>
+            <li>• activity_log.json (audit trail)</li>
+            <li>• documents/ (uploaded Passport, Visa & EID scans)</li>
+            <li>• backups/ (rolling 24h snapshots & 30d renewal archives)</li>
+          </ul>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="linkLocalFolder()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+              📁 Link / Change Local Folder
+            </button>
+            <button onclick="syncAllToFolder(true)" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+              💾 Save / Sync Now
+            </button>
+            <button onclick="downloadJsonBackup()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border border-slate-300">
+              ⬇️ Download JSON Snapshot
+            </button>
+          </div>
+          <p id="folderDetailText" class="text-xs text-slate-500"></p>
+        </div>
+
+        <!-- 24-Hour Auto-Backup & 30-Day Renewal Cycle -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900">24-Hour Auto-Backup & 30-Day Renewal</h2>
+            <span id="cycleStatusPill" class="text-xs px-2.5 py-1 rounded-full font-semibold bg-emerald-100 text-emerald-800">Cycle Day 1 of 30</span>
+          </div>
+          <p class="text-xs text-slate-600">
+            Automatically creates a backup snapshot every <strong>24 hours</strong> (and catches up if the browser was closed). Every <strong>30 days</strong>, the cycle renews, archives a monthly milestone, and prunes older daily snapshots outside the active 30-day window.
+          </p>
+
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <span class="text-slate-500 block">Auto-Backup Interval</span>
+              <span class="font-bold text-slate-900">Every 24 Hours</span>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <span class="text-slate-500 block">Renewal Window</span>
+              <span class="font-bold text-slate-900">Every 30 Days</span>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <span class="text-slate-500 block">Last 24h Backup</span>
+              <span id="lastBackupTimeLabel" class="font-bold text-slate-900">—</span>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <span class="text-slate-500 block">Next 30d Cycle Renewal</span>
+              <span id="nextRenewalDateLabel" class="font-bold text-slate-900">—</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+            <button onclick="runAutoBackupNow(true)" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+              🔄 Run 24h Snapshot Now
+            </button>
+            <button onclick="renewThirtyDayCycleNow()" class="admin-only px-3 py-2 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold border border-amber-300">
+              ♻️ Renew 30-Day Cycle Now
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Backup History Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-sm font-bold text-slate-900 mb-3">Recorded Backup Snapshots</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+                <th class="py-2.5 px-3">Snapshot ID / File</th>
+                <th class="py-2.5 px-3">Created At</th>
+                <th class="py-2.5 px-3">Cycle Day</th>
+                <th class="py-2.5 px-3">Type</th>
+                <th class="py-2.5 px-3">Records</th>
+                <th class="py-2.5 px-3 text-right">Restore</th>
+              </tr>
+            </thead>
+            <tbody id="backupHistoryBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: ACTIVITY LOG ==================== -->
+    <section id="tab-audit" class="hidden">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Compliance & Modification Activity Log</h2>
+            <p class="text-xs text-slate-500">Tracks record additions, edits, deletions, Excel imports, prints, and backups</p>
+          </div>
+        </div>
+        <div id="auditLogList" class="divide-y divide-slate-100 text-xs"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== PRINTABLE A4 CONTAINER ==================== -->
+  <div id="printableArea" class="print-only-container hidden"></div>
+
+  <!-- ==================== ADD / EDIT EMPLOYEE MODAL ==================== -->
+  <div id="employeeModal" class="no-print fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 id="modalTitle" class="text-base font-bold">Add Employee Compliance Record</h3>
+          <p class="text-xs text-slate-400">Complete Personal, Employment, Passport, Visa/EID & Insurance fields</p>
+        </div>
+        <button onclick="closeEmployeeModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <!-- Modal Form Tabs -->
+      <div class="bg-slate-50 border-b border-slate-200 px-6 py-2 flex gap-2 overflow-x-auto text-xs font-semibold">
+        <button type="button" onclick="switchModalTab(0)" class="m-tab px-3 py-1.5 rounded-lg bg-slate-900 text-white">1. Personal & Contact</button>
+        <button type="button" onclick="switchModalTab(1)" class="m-tab px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-200">2. Employment & Sponsor</button>
+        <button type="button" onclick="switchModalTab(2)" class="m-tab px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-200">3. Passport</button>
+        <button type="button" onclick="switchModalTab(3)" class="m-tab px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-200">4. Visa & Emirates ID</button>
+        <button type="button" onclick="switchModalTab(4)" class="m-tab px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-200">5. Insurance & PRO Notes</button>
+      </div>
+
+      <form id="employeeForm" onsubmit="saveEmployeeRecord(event)" class="p-6 overflow-y-auto space-y-5 flex-1">
+        <input type="hidden" id="f_id" />
+
+        <!-- Tab 0: Personal -->
+        <div class="m-panel grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Employee ID</label>
+            <input id="f_empId" type="text" readonly class="w-full px-3 py-2 text-sm bg-slate-100 border border-slate-300 rounded-lg" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name (as per Passport) *</label>
+            <input id="f_fullName" type="text" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="e.g. Tariq Mahmood Al Suwaidi" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nationality *</label>
+            <input id="f_nationality" type="text" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="e.g. Pakistani, Indian, Filipino" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth</label>
+            <input id="f_dob" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Gender</label>
+            <select id="f_gender" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number *</label>
+            <input id="f_mobile" type="text" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="+971 50 123 4567" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Personal Email</label>
+            <input id="f_email" type="email" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="name@example.com" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Emergency Contact</label>
+            <input id="f_emergency" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="+971 55 987 6543" />
+          </div>
+        </div>
+
+        <!-- Tab 1: Employment -->
+        <div class="m-panel hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Sponsor / Company Name *</label>
+            <input id="f_sponsor" type="text" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="e.g. Al Noor Facility Management LLC" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Occupation (Visa Designation) *</label>
+            <input id="f_visaDesignation" type="text" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="e.g. Accountant" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Actual Job Title</label>
+            <input id="f_jobTitle" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="e.g. Senior Accounts Executive" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Department</label>
+            <input id="f_department" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="e.g. Finance & Admin" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Joining Date</label>
+            <input id="f_joiningDate" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Employment Status</label>
+            <select id="f_empStatus" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option value="Active">Active</option>
+              <option value="On Leave">On Leave</option>
+              <option value="Resigned">Resigned</option>
+              <option value="Terminated">Terminated</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Basic Salary (AED)</label>
+            <input id="f_basicSalary" type="number" step="0.01" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="3000" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Total Salary (AED)</label>
+            <input id="f_totalSalary" type="number" step="0.01" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="5500" />
+          </div>
+        </div>
+
+        <!-- Tab 2: Passport -->
+        <div class="m-panel hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Passport Number *</label>
+            <input id="f_passportNo" type="text" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="e.g. AB1234567" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Passport Issue Date</label>
+            <input id="f_passportIssue" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Passport Expiry Date *</label>
+            <input id="f_passportExpiry" type="date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Place / Country of Issue</label>
+            <input id="f_passportPlace" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="e.g. Karachi / UAE Embassy" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Passport Scan (PDF / JPG)</label>
+            <input id="f_passportScan" type="file" accept=".pdf,.jpg,.jpeg,.png" onchange="handleDocScanUpload(event, 'passport')" class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white file:font-semibold" />
+            <p id="f_passportScanLabel" class="text-[11px] text-emerald-700 mt-1"></p>
+          </div>
+        </div>
+
+        <!-- Tab 3: Visa & EID -->
+        <div class="m-panel hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Emirates ID (EID) Number *</label>
+            <input id="f_eidNo" type="text" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="784-1992-1234567-1" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">EID Expiry Date *</label>
+            <input id="f_eidExpiry" type="date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Visa File Number</label>
+            <input id="f_visaFileNo" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="201/2025/1234567" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Visa Issue Date</label>
+            <input id="f_visaIssue" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Visa Expiry Date *</label>
+            <input id="f_visaExpiry" type="date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Unified ID (UID) Number</label>
+            <input id="f_uidNo" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="123456789" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Labour Card / Work Permit No.</label>
+            <input id="f_labourNo" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="MOHRE-9876543" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Labour Card Expiry Date</label>
+            <input id="f_labourExpiry" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Visa Category</label>
+            <select id="f_visaCategory" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option value="Employment">Employment</option>
+              <option value="Partner">Partner</option>
+              <option value="Freelance">Freelance</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Visa Copy Upload (PDF / JPG)</label>
+              <input id="f_visaScan" type="file" accept=".pdf,.jpg,.jpeg,.png" onchange="handleDocScanUpload(event, 'visa')" class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white file:font-semibold" />
+              <p id="f_visaScanLabel" class="text-[11px] text-emerald-700 mt-1"></p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Emirates ID Scan Upload (PDF / JPG)</label>
+              <input id="f_eidScan" type="file" accept=".pdf,.jpg,.jpeg,.png" onchange="handleDocScanUpload(event, 'eid')" class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white file:font-semibold" />
+              <p id="f_eidScanLabel" class="text-[11px] text-emerald-700 mt-1"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4: Insurance & PRO Notes -->
+        <div class="m-panel hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Medical Insurance Policy No.</label>
+            <input id="f_insPolicy" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="DHA-POL-44910" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Medical Insurance Expiry Date</label>
+            <input id="f_insExpiry" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ILOEE Expiry Date</label>
+            <input id="f_iloeeExpiry" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">WPS / Bank IBAN Details</label>
+            <input id="f_iban" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="AE070331234567890123456" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">PRO Remarks & Compliance Notes</label>
+            <textarea id="f_proRemarks" rows="3" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" placeholder="e.g. Medical fitness scheduled, renewal application in progress, zero fines..."></textarea>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+          <button type="button" onclick="closeEmployeeModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow">
+            Save Employee Record
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ==================== STATE & CONSTANTS ====================
+    const STORAGE_KEY = 'tasheelpro_crm_state_v1';
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const CYCLE_DAYS = 30;
+
+    const SAMPLE_EMPLOYEES = [];
+    const SEED_EMPLOYEES = [];
+    function applySeedOnce() {}
+
+    let state = {
+      role: 'Admin',
+      employees: SAMPLE_EMPLOYEES,
+      auditLogs: [],
+      backups: [],
+      cycleStartIso: new Date().toISOString(),
+      cycleNumber: 1,
+      lastBackupIso: null,
+      folderName: null
+    };
+
+    let dirHandle = null;
+    let pendingExcelRows = [];
+    let currentModalScans = { passport: '', visa: '', eid: '' };
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadInitialState();
+      checkStorageApiSupport();
+      enforce24hAnd30dSchedule(false);
+      renderAll();
+      setInterval(() => enforce24hAnd30dSchedule(false), 60 * 1000);
+    });
+
+    function loadInitialState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            employees: Array.isArray(parsed.employees) && parsed.employees.length ? parsed.employees : SAMPLE_EMPLOYEES,
+            auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
+            backups: Array.isArray(parsed.backups) ? parsed.backups : []
+          };
+        } else {
+          addAuditLog('System', 'Initialized CRM with sample UAE employee compliance records');
+          persistState(false);
+        }
+      } catch (e) {
+        console.error('Failed to load state:', e);
+      }
+      applySeedOnce();
+    }
+
+    function checkStorageApiSupport() {
+      const badge = document.getElementById('storageApiBadge');
+      if ('showDirectoryPicker' in window) {
+        badge.textContent = 'File System Access Supported';
+        badge.className = 'text-xs px-2.5 py-1 rounded-full font-semibold bg-emerald-100 text-emerald-800';
+      } else {
+        badge.textContent = 'Fallback Download / LocalStorage Mode';
+        badge.className = 'text-xs px-2.5 py-1 rounded-full font-semibold bg-amber-100 text-amber-800';
+      }
+    }
+
+    function persistState(syncFolder = true) {
+      try {
+        /* online build: no local copy of employee data */
+      } catch (e) {
+        console.warn('localStorage quota warning:', e);
+      }
+      if (syncFolder && dirHandle) {
+        syncAllToFolder(false);
+      }
+    }
+
+    function addAuditLog(action, details) {
+      state.auditLogs.unshift({
+        id: 'LOG-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        timestamp: new Date().toLocaleString(),
+        actorRole: state.role,
+        action,
+        details
+      });
+      if (state.auditLogs.length > 250) {
+        state.auditLogs = state.auditLogs.slice(0, 250);
+      }
+    }
+
+    // ==================== ROLE & NAVIGATION ====================
+    function setRole(role) {
+      state.role = role;
+      document.getElementById('roleBadge').textContent = role;
+      document.getElementById('roleAdminBtn').className = role === 'Admin'
+        ? 'text-xs px-2.5 py-1 rounded-md font-medium bg-emerald-500 text-slate-950'
+        : 'text-xs px-2.5 py-1 rounded-md font-medium text-slate-300 hover:text-white';
+      document.getElementById('roleViewerBtn').className = role === 'Staff/Viewer'
+        ? 'text-xs px-2.5 py-1 rounded-md font-medium bg-amber-400 text-slate-950'
+        : 'text-xs px-2.5 py-1 rounded-md font-medium text-slate-300 hover:text-white';
+
+      document.querySelectorAll('.admin-only').forEach(el => {
+        el.classList.toggle('hidden', role !== 'Admin');
+      });
+      persistState(false);
+      renderEmployeeTable();
+      showToast(`Switched access role to ${role}`, 'info');
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+        if (btn.dataset.tab !== tabName) {
+          btn.classList.add('text-slate-300');
+        }
+      });
+
+      if (tabName === 'prints') renderPrintPreview();
+      if (tabName === 'audit') renderAuditLog();
+      if (tabName === 'storage') renderBackupHistory();
+    }
+
+    // ==================== COMPLIANCE LOGIC ====================
+    function daysUntil(dateStr) {
+      if (!dateStr) return null;
+      const target = new Date(dateStr + 'T00:00:00');
+      if (isNaN(target.getTime())) return null;
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return Math.ceil((target - today) / DAY_MS);
+    }
+
+    function classifyDays(days) {
+      if (days === null || days === undefined) return { tier: 'NONE', label: 'N/A', badgeClass: 'bg-slate-100 text-slate-500' };
+      if (days <= 0) {
+        const overdue = Math.abs(days);
+        return {
+          tier: 'EXPIRED',
+          label: `Expired (${overdue}d overdue)`,
+          badgeClass: 'bg-rose-100 text-rose-800 border border-rose-200 font-semibold'
+        };
+      }
+      if (days <= 30) {
+        const urgency = days <= 7 ? '7d Urgent' : days <= 15 ? '15d Urgent' : '30d Alert';
+        return {
+          tier: 'CRITICAL',
+          label: `${days}d left (${urgency})`,
+          badgeClass: 'bg-orange-100 text-orange-800 border border-orange-200 font-semibold'
+        };
+      }
+      if (days <= 90) {
+        return {
+          tier: 'UPCOMING',
+          label: `${days}d left (Renew Soon)`,
+          badgeClass: 'bg-amber-100 text-amber-800 border border-amber-200 font-semibold'
+        };
+      }
+      return {
+        tier: 'VALID',
+        label: `Valid (${days}d)`,
+        badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200 font-medium'
+      };
+    }
+
+    function getEmployeeComplianceSummary(emp) {
+      const checks = [
+        { doc: 'Residence Visa', date: emp.visaExpiry, days: daysUntil(emp.visaExpiry) },
+        { doc: 'Emirates ID', date: emp.eidExpiry, days: daysUntil(emp.eidExpiry) },
+        { doc: 'Passport', date: emp.passportExpiry, days: daysUntil(emp.passportExpiry) },
+        { doc: 'Medical Insurance', date: emp.insExpiry, days: daysUntil(emp.insExpiry) }
+      ].filter(c => c.days !== null);
+
+      const priority = { EXPIRED: 4, CRITICAL: 3, UPCOMING: 2, VALID: 1, NONE: 0 };
+      let worstTier = 'VALID';
+      let minDays = Infinity;
+      let worstDoc = null;
+
+      checks.forEach(c => {
+        const cls = classifyDays(c.days);
+        if (priority[cls.tier] > priority[worstTier] || (priority[cls.tier] === priority[worstTier] && c.days < minDays)) {
+          worstTier = cls.tier;
+          minDays = c.days;
+          worstDoc = { ...c, ...cls };
+        }
+      });
+
+      return { worstTier, minDays, worstDoc, checks };
+    }
+
+    // ==================== RENDER DASHBOARD & TABLES ====================
+    function renderAll() {
+      renderDashboard();
+      populateFilterDropdowns();
+      renderEmployeeTable();
+      renderBackupHistory();
+      renderAuditLog();
+      updateFolderUI();
+    }
+
+    function renderDashboard() {
+      let valid = 0, upcoming = 0, critical = 0, expired = 0;
+      const alerts = [];
+      const sponsorMap = {};
+
+      state.employees.forEach(emp => {
+        const summary = getEmployeeComplianceSummary(emp);
+        if (summary.worstTier === 'VALID') valid++;
+        else if (summary.worstTier === 'UPCOMING') upcoming++;
+        else if (summary.worstTier === 'CRITICAL') critical++;
+        else if (summary.worstTier === 'EXPIRED') expired++;
+
+        const sp = emp.sponsor || 'Unassigned Sponsor';
+        sponsorMap[sp] = (sponsorMap[sp] || 0) + 1;
+
+        summary.checks.forEach(ch => {
+          const cls = classifyDays(ch.days);
+          if (cls.tier === 'EXPIRED' || cls.tier === 'CRITICAL' || cls.tier === 'UPCOMING') {
+            alerts.push({ emp, ...ch, ...cls });
+          }
+        });
+      });
+
+      const tierRank = { EXPIRED: 1, CRITICAL: 2, UPCOMING: 3 };
+      alerts.sort((a, b) => (tierRank[a.tier] || 9) - (tierRank[b.tier] || 9) || a.days - b.days);
+
+      document.getElementById('kpiTotal').textContent = state.employees.length;
+      document.getElementById('kpiValid').textContent = valid;
+      document.getElementById('kpiUpcoming').textContent = upcoming;
+      document.getElementById('kpiCritical').textContent = critical;
+      document.getElementById('kpiExpired').textContent = expired;
+      document.getElementById('alertCountBadge').textContent = alerts.length;
+
+      const alertList = document.getElementById('alertFeedList');
+      if (!alerts.length) {
+        alertList.innerHTML = `<div class="p-6 text-center text-sm text-emerald-700 bg-emerald-50 rounded-xl border border-emerald-200">
+          All tracked Passports, Visas, Emirates IDs, and Insurance policies are valid beyond 90 days.
+        </div>`;
+      } else {
+        alertList.innerHTML = alerts.map(al => `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl border ${
+            al.tier === 'EXPIRED' ? 'bg-rose-50/70 border-rose-200' :
+            al.tier === 'CRITICAL' ? 'bg-orange-50/70 border-orange-200' :
+            'bg-amber-50/70 border-amber-200'
+          }">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-sm text-slate-900">${escapeHtml(al.emp.fullName)}</span>
+                <span class="text-xs px-2 py-0.5 rounded-full ${al.badgeClass}">${al.label}</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-0.5">
+                <strong>${al.doc}</strong> expires on <strong>${al.date}</strong> • Sponsor: ${escapeHtml(al.emp.sponsor)} • ${escapeHtml(al.emp.mobile)}
+              </p>
+            </div>
+            <button onclick="openEmployeeModal('${al.emp.id}')" class="shrink-0 text-xs px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 font-semibold text-slate-800">
+              Review
+            </button>
+          </div>
+        `).join('');
+      }
+
+      const sponsorContainer = document.getElementById('sponsorBreakdownList');
+      sponsorContainer.innerHTML = Object.entries(sponsorMap).map(([name, count]) => `
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+          <span class="font-medium text-slate-800 truncate pr-2">${escapeHtml(name)}</span>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-900 text-white">${count}</span>
+        </div>
+      `).join('');
+
+      const cycleInfo = getCycleInfo();
+      document.getElementById('dashCycleBadge').textContent = `Day ${cycleInfo.dayInCycle} / ${CYCLE_DAYS}`;
+      document.getElementById('dashLastBackupText').textContent = state.lastBackupIso
+        ? `Last 24h snapshot: ${new Date(state.lastBackupIso).toLocaleString()}`
+        : 'No snapshot taken yet today.';
+    }
+
+    function populateFilterDropdowns() {
+      const sponsors = [...new Set(state.employees.map(e => e.sponsor).filter(Boolean))];
+      const nationalities = [...new Set(state.employees.map(e => e.nationality).filter(Boolean))];
+
+      const spSel = document.getElementById('filterSponsor');
+      const prevSp = spSel.value;
+      spSel.innerHTML = `<option value="ALL">All Companies</option>` + sponsors.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join('');
+      if (sponsors.includes(prevSp)) spSel.value = prevSp;
+
+      const natSel = document.getElementById('filterNationality');
+      const prevNat = natSel.value;
+      natSel.innerHTML = `<option value="ALL">All Nationalities</option>` + nationalities.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`).join('');
+      if (nationalities.includes(prevNat)) natSel.value = prevNat;
+
+      const printSel = document.getElementById('printEmployeeSelect');
+      const prevPrint = printSel.value;
+      printSel.innerHTML = state.employees.map(e => `<option value="${e.id}">${escapeHtml(e.fullName)} (${escapeHtml(e.empId)})</option>`).join('');
+      if (state.employees.some(e => e.id === prevPrint)) printSel.value = prevPrint;
+    }
+
+    function filterByCompliance(tier) {
+      switchTab('employees');
+      document.getElementById('filterCompliance').value = tier;
+      renderEmployeeTable();
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('filterCompliance').value = 'ALL';
+      document.getElementById('filterSponsor').value = 'ALL';
+      document.getElementById('filterEmpStatus').value = 'ALL';
+      document.getElementById('filterNationality').value = 'ALL';
+      renderEmployeeTable();
+    }
+
+    function getFilteredEmployees() {
+      const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const comp = document.getElementById('filterCompliance')?.value || 'ALL';
+      const sponsor = document.getElementById('filterSponsor')?.value || 'ALL';
+      const empStatus = document.getElementById('filterEmpStatus')?.value || 'ALL';
+      const nat = document.getElementById('filterNationality')?.value || 'ALL';
+
+      return state.employees.filter(emp => {
+        const sum = getEmployeeComplianceSummary(emp);
+        if (comp !== 'ALL' && sum.worstTier !== comp) return false;
+        if (sponsor !== 'ALL' && emp.sponsor !== sponsor) return false;
+        if (empStatus !== 'ALL' && emp.empStatus !== empStatus) return false;
+        if (nat !== 'ALL' && emp.nationality !== nat) return false;
+        if (q) {
+          const hay = [
+            emp.empId, emp.fullName, emp.passportNo, emp.eidNo,
+            emp.visaFileNo, emp.mobile, emp.sponsor, emp.visaDesignation, emp.nationality
+          ].filter(Boolean).join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderEmployeeTable() {
+      const list = getFilteredEmployees();
+      document.getElementById('directoryCountLabel').textContent = `Showing ${list.length} of ${state.employees.length} employees`;
+      const tbody = document.getElementById('employeeTableBody');
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">No matching employee compliance records found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(emp => {
+        const sum = getEmployeeComplianceSummary(emp);
+        const ppCls = classifyDays(daysUntil(emp.passportExpiry));
+        const vsCls = classifyDays(daysUntil(emp.visaExpiry));
+        const eidCls = classifyDays(daysUntil(emp.eidExpiry));
+        const overallCls = classifyDays(sum.minDays === Infinity ? null : sum.minDays);
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4">
+              <div class="font-bold text-slate-900">${escapeHtml(emp.fullName)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(emp.empId)} • ${escapeHtml(emp.nationality)} • ${escapeHtml(emp.mobile)}</div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-medium text-slate-800">${escapeHtml(emp.sponsor)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(emp.visaDesignation)} (${escapeHtml(emp.empStatus)})</div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="text-xs font-semibold text-slate-800">${escapeHtml(emp.passportNo)}</div>
+              <div class="text-xs text-slate-500">${emp.passportExpiry || '—'}</div>
+              <span class="inline-block mt-1 text-[11px] px-2 py-0.5 rounded-full ${ppCls.badgeClass}">${ppCls.label}</span>
+            </td>
+            <td class="py-3 px-4">
+              <div class="text-xs font-semibold text-slate-800">${emp.visaExpiry || '—'}</div>
+              <div class="text-[11px] text-slate-500">File: ${escapeHtml(emp.visaFileNo || '—')}</div>
+              <span class="inline-block mt-1 text-[11px] px-2 py-0.5 rounded-full ${vsCls.badgeClass}">${vsCls.label}</span>
+            </td>
+            <td class="py-3 px-4">
+              <div class="text-xs font-semibold text-slate-800">${escapeHtml(emp.eidNo || '—')}</div>
+              <div class="text-xs text-slate-500">${emp.eidExpiry || '—'}</div>
+              <span class="inline-block mt-1 text-[11px] px-2 py-0.5 rounded-full ${eidCls.badgeClass}">${eidCls.label}</span>
+            </td>
+            <td class="py-3 px-4">
+              <span class="inline-block text-xs px-2.5 py-1 rounded-full ${overallCls.badgeClass}">${overallCls.label}</span>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+              <button onclick="quickPrintEmployee('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-medium" title="Print Profile">🖨️</button>
+              ${state.role === 'Admin' ? `
+                <button onclick="openEmployeeModal('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold">Edit</button>
+                <button onclick="deleteEmployee('${emp.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">Delete</button>
+              ` : `<span class="text-xs text-slate-400 italic">View Only</span>`}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== ADD / EDIT / DELETE MODAL ====================
+    function switchModalTab(idx) {
+      document.querySelectorAll('.m-tab').forEach((b, i) => {
+        b.className = i === idx
+          ? 'm-tab px-3 py-1.5 rounded-lg bg-slate-900 text-white'
+          : 'm-tab px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-200';
+      });
+      document.querySelectorAll('.m-panel').forEach((p, i) => {
+        p.classList.toggle('hidden', i !== idx);
+      });
+    }
+
+    function openEmployeeModal(existingId = null) {
+      if (state.role !== 'Admin') {
+        showToast('Staff/Viewer role cannot add or edit records. Switch to Admin.', 'error');
+        return;
+      }
+      switchModalTab(0);
+      document.getElementById('employeeForm').reset();
+      currentModalScans = { passport: '', visa: '', eid: '' };
+      document.getElementById('f_passportScanLabel').textContent = '';
+      document.getElementById('f_visaScanLabel').textContent = '';
+      document.getElementById('f_eidScanLabel').textContent = '';
+
+      if (existingId) {
+        const emp = state.employees.find(e => e.id === existingId);
+        if (!emp) return;
+        document.getElementById('modalTitle').textContent = `Edit Compliance Record — ${emp.fullName}`;
+        document.getElementById('f_id').value = emp.id;
+        document.getElementById('f_empId').value = emp.empId;
+        document.getElementById('f_fullName').value = emp.fullName || '';
+        document.getElementById('f_nationality').value = emp.nationality || '';
+        document.getElementById('f_dob').value = emp.dob || '';
+        document.getElementById('f_gender').value = emp.gender || 'Male';
+        document.getElementById('f_mobile').value = emp.mobile || '';
+        document.getElementById('f_email').value = emp.email || '';
+        document.getElementById('f_emergency').value = emp.emergency || '';
+        document.getElementById('f_sponsor').value = emp.sponsor || '';
+        document.getElementById('f_visaDesignation').value = emp.visaDesignation || '';
+        document.getElementById('f_jobTitle').value = emp.jobTitle || '';
+        document.getElementById('f_department').value = emp.department || '';
+        document.getElementById('f_joiningDate').value = emp.joiningDate || '';
+        document.getElementById('f_empStatus').value = emp.empStatus || 'Active';
+        document.getElementById('f_basicSalary').value = emp.basicSalary || '';
+        document.getElementById('f_totalSalary').value = emp.totalSalary || '';
+        document.getElementById('f_passportNo').value = emp.passportNo || '';
+        document.getElementById('f_passportIssue').value = emp.passportIssue || '';
+        document.getElementById('f_passportExpiry').value = emp.passportExpiry || '';
+        document.getElementById('f_passportPlace').value = emp.passportPlace || '';
+        document.getElementById('f_eidNo').value = emp.eidNo || '';
+        document.getElementById('f_eidExpiry').value = emp.eidExpiry || '';
+        document.getElementById('f_visaFileNo').value = emp.visaFileNo || '';
+        document.getElementById('f_visaIssue').value = emp.visaIssue || '';
+        document.getElementById('f_visaExpiry').value = emp.visaExpiry || '';
+        document.getElementById('f_uidNo').value = emp.uidNo || '';
+        document.getElementById('f_labourNo').value = emp.labourNo || '';
+        document.getElementById('f_labourExpiry').value = emp.labourExpiry || '';
+        document.getElementById('f_visaCategory').value = emp.visaCategory || 'Employment';
+        document.getElementById('f_insPolicy').value = emp.insPolicy || '';
+        document.getElementById('f_insExpiry').value = emp.insExpiry || '';
+        document.getElementById('f_iloeeExpiry').value = emp.iloeeExpiry || '';
+        document.getElementById('f_iban').value = emp.iban || '';
+        document.getElementById('f_proRemarks').value = emp.proRemarks || '';
+
+        currentModalScans = {
+          passport: emp.passportScanName || '',
+          visa: emp.visaScanName || '',
+          eid: emp.eidScanName || ''
+        };
+        if (emp.passportScanName) document.getElementById('f_passportScanLabel').textContent = `Attached: ${emp.passportScanName}`;
+        if (emp.visaScanName) document.getElementById('f_visaScanLabel').textContent = `Attached: ${emp.visaScanName}`;
+        if (emp.eidScanName) document.getElementById('f_eidScanLabel').textContent = `Attached: ${emp.eidScanName}`;
+      } else {
+        const nextNum = 1001 + state.employees.length;
+        const genId = `EMP-${nextNum}`;
+        document.getElementById('modalTitle').textContent = 'Add Employee Compliance Record';
+        document.getElementById('f_id').value = '';
+        document.getElementById('f_empId').value = genId;
+      }
+
+      document.getElementById('employeeModal').classList.remove('hidden');
+    }
+
+    function closeEmployeeModal() {
+      document.getElementById('employeeModal').classList.add('hidden');
+    }
+
+    async function handleDocScanUpload(event, docType) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      currentModalScans[docType] = file.name;
+      const labelEl = document.getElementById(`f_${docType}ScanLabel`);
+      labelEl.textContent = `Selected: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+
+      if (dirHandle) {
+        try {
+          const docsDir = await dirHandle.getDirectoryHandle('documents', { create: true });
+          const fh = await docsDir.getFileHandle(file.name, { create: true });
+          const w = await fh.createWritable();
+          await w.write(await file.arrayBuffer());
+          await w.close();
+          labelEl.textContent = `Saved to folder /documents/${file.name}`;
+        } catch (err) {
+          console.warn('Scan write error:', err);
+        }
+      }
+    }
+
+    function saveEmployeeRecord(e) {
+      e.preventDefault();
+      if (state.role !== 'Admin') return;
+
+      const existingId = document.getElementById('f_id').value;
+      const record = {
+        id: existingId || document.getElementById('f_empId').value,
+        empId: document.getElementById('f_empId').value.trim(),
+        fullName: document.getElementById('f_fullName').value.trim(),
+        nationality: document.getElementById('f_nationality').value.trim(),
+        dob: document.getElementById('f_dob').value,
+        gender: document.getElementById('f_gender').value,
+        mobile: document.getElementById('f_mobile').value.trim(),
+        email: document.getElementById('f_email').value.trim(),
+        emergency: document.getElementById('f_emergency').value.trim(),
+        sponsor: document.getElementById('f_sponsor').value.trim(),
+        visaDesignation: document.getElementById('f_visaDesignation').value.trim(),
+        jobTitle: document.getElementById('f_jobTitle').value.trim(),
+        department: document.getElementById('f_department').value.trim(),
+        joiningDate: document.getElementById('f_joiningDate').value,
+        empStatus: document.getElementById('f_empStatus').value,
+        basicSalary: Number(document.getElementById('f_basicSalary').value || 0),
+        totalSalary: Number(document.getElementById('f_totalSalary').value || 0),
+        passportNo: document.getElementById('f_passportNo').value.trim().toUpperCase(),
+        passportIssue: document.getElementById('f_passportIssue').value,
+        passportExpiry: document.getElementById('f_passportExpiry').value,
+        passportPlace: document.getElementById('f_passportPlace').value.trim(),
+        passportScanName: currentModalScans.passport,
+        eidNo: document.getElementById('f_eidNo').value.trim(),
+        eidExpiry: document.getElementById('f_eidExpiry').value,
+        visaFileNo: document.getElementById('f_visaFileNo').value.trim(),
+        visaIssue: document.getElementById('f_visaIssue').value,
+        visaExpiry: document.getElementById('f_visaExpiry').value,
+        uidNo: document.getElementById('f_uidNo').value.trim(),
+        labourNo: document.getElementById('f_labourNo').value.trim(),
+        labourExpiry: document.getElementById('f_labourExpiry').value,
+        visaCategory: document.getElementById('f_visaCategory').value,
+        visaScanName: currentModalScans.visa,
+        eidScanName: currentModalScans.eid,
+        insPolicy: document.getElementById('f_insPolicy').value.trim(),
+        insExpiry: document.getElementById('f_insExpiry').value,
+        iloeeExpiry: document.getElementById('f_iloeeExpiry').value,
+        iban: document.getElementById('f_iban').value.trim(),
+        proRemarks: document.getElementById('f_proRemarks').value.trim()
+      };
+
+      if (existingId) {
+        const idx = state.employees.findIndex(x => x.id === existingId);
+        if (idx >= 0) state.employees[idx] = record;
+        addAuditLog('Updated Employee', `Updated ${record.fullName} (${record.empId})`);
+        showToast(`Updated ${record.fullName}`, 'success');
+      } else {
+        state.employees.push(record);
+        addAuditLog('Added Employee', `Created ${record.fullName} (${record.empId})`);
+        showToast(`Added ${record.fullName}`, 'success');
+      }
+
+      closeEmployeeModal();
+      persistState(true);
+      renderAll();
+    }
+
+    function deleteEmployee(id) {
+      if (state.role !== 'Admin') {
+        showToast('Staff/Viewer role cannot delete records.', 'error');
+        return;
+      }
+      const emp = state.employees.find(e => e.id === id);
+      if (!emp) return;
+      if (!confirm(`Delete compliance record for ${emp.fullName} (${emp.empId})?`)) return;
+
+      state.employees = state.employees.filter(e => e.id !== id);
+      addAuditLog('Deleted Employee', `Removed ${emp.fullName} (${emp.empId}) • Passport ${emp.passportNo}`);
+      persistState(true);
+      renderAll();
+      showToast(`Deleted ${emp.fullName}`, 'warning');
+    }
+
+    // ==================== EXCEL IMPORT & EXPORT ====================
+    const EXCEL_HEADERS = [
+      'Employee ID', 'Full Name', 'Nationality', 'Date of Birth', 'Gender', 'Mobile Number',
+      'Personal Email', 'Emergency Contact', 'Sponsor Company', 'Visa Designation', 'Actual Job Title',
+      'Department', 'Joining Date', 'Employment Status', 'Basic Salary', 'Total Salary',
+      'Passport Number', 'Passport Issue Date', 'Passport Expiry Date', 'Passport Issue Place',
+      'Emirates ID Number', 'EID Expiry Date', 'Visa File Number', 'Visa Issue Date',
+      'Visa Expiry Date', 'UID Number', 'Labour Card Number', 'Labour Expiry Date',
+      'Visa Category', 'Insurance Policy No', 'Insurance Expiry Date', 'ILOEE Expiry Date',
+      'Bank IBAN', 'PRO Remarks'
+    ];
+
+    function employeeToRowObj(emp) {
+      return {
+        'Employee ID': emp.empId,
+        'Full Name': emp.fullName,
+        'Nationality': emp.nationality,
+        'Date of Birth': emp.dob,
+        'Gender': emp.gender,
+        'Mobile Number': emp.mobile,
+        'Personal Email': emp.email,
+        'Emergency Contact': emp.emergency,
+        'Sponsor Company': emp.sponsor,
+        'Visa Designation': emp.visaDesignation,
+        'Actual Job Title': emp.jobTitle,
+        'Department': emp.department,
+        'Joining Date': emp.joiningDate,
+        'Employment Status': emp.empStatus,
+        'Basic Salary': emp.basicSalary,
+        'Total Salary': emp.totalSalary,
+        'Passport Number': emp.passportNo,
+        'Passport Issue Date': emp.passportIssue,
+        'Passport Expiry Date': emp.passportExpiry,
+        'Passport Issue Place': emp.passportPlace,
+        'Emirates ID Number': emp.eidNo,
+        'EID Expiry Date': emp.eidExpiry,
+        'Visa File Number': emp.visaFileNo,
+        'Visa Issue Date': emp.visaIssue,
+        'Visa Expiry Date': emp.visaExpiry,
+        'UID Number': emp.uidNo,
+        'Labour Card Number': emp.labourNo,
+        'Labour Expiry Date': emp.labourExpiry,
+        'Visa Category': emp.visaCategory,
+        'Insurance Policy No': emp.insPolicy,
+        'Insurance Expiry Date': emp.insExpiry,
+        'ILOEE Expiry Date': emp.iloeeExpiry,
+        'Bank IBAN': emp.iban,
+        'PRO Remarks': emp.proRemarks
+      };
+    }
+
+    function buildWorkbookFromEmployees(empList) {
+      const rows = empList.length ? empList.map(employeeToRowObj) : [
+        {
+          'Employee ID': 'EMP-2001',
+          'Full Name': 'Sample Employee Name',
+          'Nationality': 'Pakistani',
+          'Date of Birth': '1993-05-10',
+          'Gender': 'Male',
+          'Mobile Number': '+971 50 000 0000',
+          'Personal Email': 'sample@example.com',
+          'Emergency Contact': '+971 55 000 0000',
+          'Sponsor Company': 'Al Noor Facility Management LLC',
+          'Visa Designation': 'PRO Coordinator',
+          'Actual Job Title': 'Public Relations Officer',
+          'Department': 'PRO',
+          'Joining Date': '2026-01-15',
+          'Employment Status': 'Active',
+          'Basic Salary': 3000,
+          'Total Salary': 5000,
+          'Passport Number': 'AB9988776',
+          'Passport Issue Date': '2022-01-01',
+          'Passport Expiry Date': offsetDateStr(180),
+          'Passport Issue Place': 'Islamabad',
+          'Emirates ID Number': '784-1993-9988776-1',
+          'EID Expiry Date': offsetDateStr(45),
+          'Visa File Number': '201/2026/112233',
+          'Visa Issue Date': '2026-01-20',
+          'Visa Expiry Date': offsetDateStr(25),
+          'UID Number': '11223344',
+          'Labour Card Number': 'MOHRE-112233',
+          'Labour Expiry Date': offsetDateStr(200),
+          'Visa Category': 'Employment',
+          'Insurance Policy No': 'POL-8811',
+          'Insurance Expiry Date': offsetDateStr(120),
+          'ILOEE Expiry Date': offsetDateStr(120),
+          'Bank IBAN': 'AE070331234567890123456',
+          'PRO Remarks': 'Sample row for template testing'
+        }
+      ];
+      const ws = XLSX.utils.json_to_sheet(rows, { header: EXCEL_HEADERS });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Employees_Compliance');
+      return wb;
+    }
+
+    function downloadTemplate(ext) {
+      const wb = buildWorkbookFromEmployees([]);
+      if (ext === 'csv') {
+        XLSX.writeFile(wb, 'Suraiya_HR_Employee_Template.csv', { bookType: 'csv' });
+      } else {
+        XLSX.writeFile(wb, 'Suraiya_HR_Employee_Template.xlsx');
+      }
+      showToast(`Downloaded .${ext.toUpperCase()} template`, 'success');
+    }
+
+    function exportFilteredExcel() {
+      const list = getFilteredEmployees();
+      const wb = buildWorkbookFromEmployees(list);
+      const fname = `Suraiya_HR_Filtered_Employees_${new Date().toISOString().split('T')[0]}.xlsx`;
+      XLSX.writeFile(wb, fname);
+      addAuditLog('Exported Excel', `Exported ${list.length} filtered employee records to ${fname}`);
+      persistState(false);
+      renderAuditLog();
+      showToast(`Exported ${list.length} records to ${fname}`, 'success');
+    }
+
+    function normalizeDateVal(val) {
+      if (!val) return '';
+      if (typeof val === 'number') {
+        // Excel serial date
+        const utcDays = Math.floor(val - 25569);
+        const dt = new Date(utcDays * DAY_MS);
+        return isNaN(dt.getTime()) ? '' : dt.toISOString().split('T')[0];
+      }
+      const s = String(val).trim();
+      const dt = new Date(s);
+      if (!isNaN(dt.getTime()) && /\d{2,4}[-/]\d{1,2}[-/]\d{1,4}/.test(s)) {
+        return dt.toISOString().split('T')[0];
+      }
+      return s;
+    }
+
+    function handleExcelFileSelect(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const firstSheet = wb.Sheets[wb.SheetNames[0]];
+          const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+          validateExcelRows(rawRows);
+        } catch (err) {
+          showToast('Could not parse Excel/CSV file: ' + err.message, 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function validateExcelRows(rawRows) {
+      const mode = document.querySelector('input[name="importMode"]:checked')?.value || 'upsert';
+      pendingExcelRows = [];
+      let validCount = 0, issueCount = 0;
+
+      const seenPassportsInBatch = new Set();
+      const seenEidsInBatch = new Set();
+
+      rawRows.forEach((r, idx) => {
+        const fullName = String(r['Full Name'] || r['Employee Full Name'] || '').trim();
+        const passportNo = String(r['Passport Number'] || r['Passport No'] || '').trim().toUpperCase();
+        const eidNo = String(r['Emirates ID Number'] || r['Emirates ID'] || '').trim();
+        const mobile = String(r['Mobile Number'] || r['Mobile'] || '').trim();
+        const sponsor = String(r['Sponsor Company'] || r['Sponsor'] || '').trim();
+        const visaDesignation = String(r['Visa Designation'] || r['Occupation'] || '').trim();
+        const empId = String(r['Employee ID'] || '').trim() || `EMP-${1001 + state.employees.length + idx}`;
+
+        const errors = [];
+        if (!fullName) errors.push('Missing Full Name');
+        if (!passportNo) errors.push('Missing Passport No.');
+        if (passportNo && seenPassportsInBatch.has(passportNo)) errors.push('Duplicate Passport in file');
+        if (eidNo && seenEidsInBatch.has(eidNo)) errors.push('Duplicate EID in file');
+
+        if (passportNo) seenPassportsInBatch.add(passportNo);
+        if (eidNo) seenEidsInBatch.add(eidNo);
+
+        const existingMatch = state.employees.find(e =>
+          (empId && e.empId.toLowerCase() === empId.toLowerCase()) ||
+          (passportNo && e.passportNo.toUpperCase() === passportNo)
+        );
+
+        let action = 'INSERT';
+        if (existingMatch) {
+          if (mode === 'add_only') {
+            errors.push('Duplicate existing record (Add New Only mode)');
+            action = 'SKIP';
+          } else {
+            action = 'UPDATE';
+          }
+        }
+
+        const record = {
+          id: existingMatch ? existingMatch.id : empId,
+          empId,
+          fullName: fullName || existingMatch?.fullName || '',
+          nationality: String(r['Nationality'] || existingMatch?.nationality || 'UAE').trim(),
+          dob: normalizeDateVal(r['Date of Birth']) || existingMatch?.dob || '',
+          gender: String(r['Gender'] || existingMatch?.gender || 'Male').trim(),
+          mobile: mobile || existingMatch?.mobile || '',
+          email: String(r['Personal Email'] || existingMatch?.email || '').trim(),
+          emergency: String(r['Emergency Contact'] || existingMatch?.emergency || '').trim(),
+          sponsor: sponsor || existingMatch?.sponsor || 'Default Sponsor LLC',
+          visaDesignation: visaDesignation || existingMatch?.visaDesignation || 'Staff',
+          jobTitle: String(r['Actual Job Title'] || existingMatch?.jobTitle || visaDesignation || 'Staff').trim(),
+          department: String(r['Department'] || existingMatch?.department || 'General').trim(),
+          joiningDate: normalizeDateVal(r['Joining Date']) || existingMatch?.joiningDate || '',
+          empStatus: String(r['Employment Status'] || existingMatch?.empStatus || 'Active').trim(),
+          basicSalary: Number(r['Basic Salary'] || existingMatch?.basicSalary || 0),
+          totalSalary: Number(r['Total Salary'] || existingMatch?.totalSalary || 0),
+          passportNo,
+          passportIssue: normalizeDateVal(r['Passport Issue Date']) || existingMatch?.passportIssue || '',
+          passportExpiry: normalizeDateVal(r['Passport Expiry Date']) || existingMatch?.passportExpiry || '',
+          passportPlace: String(r['Passport Issue Place'] || existingMatch?.passportPlace || '').trim(),
+          passportScanName: existingMatch?.passportScanName || '',
+          eidNo: eidNo || existingMatch?.eidNo || '',
+          eidExpiry: normalizeDateVal(r['EID Expiry Date']) || existingMatch?.eidExpiry || '',
+          visaFileNo: String(r['Visa File Number'] || existingMatch?.visaFileNo || '').trim(),
+          visaIssue: normalizeDateVal(r['Visa Issue Date']) || existingMatch?.visaIssue || '',
+          visaExpiry: normalizeDateVal(r['Visa Expiry Date']) || existingMatch?.visaExpiry || '',
+          uidNo: String(r['UID Number'] || existingMatch?.uidNo || '').trim(),
+          labourNo: String(r['Labour Card Number'] || existingMatch?.labourNo || '').trim(),
+          labourExpiry: normalizeDateVal(r['Labour Expiry Date']) || existingMatch?.labourExpiry || '',
+          visaCategory: String(r['Visa Category'] || existingMatch?.visaCategory || 'Employment').trim(),
+          visaScanName: existingMatch?.visaScanName || '',
+          eidScanName: existingMatch?.eidScanName || '',
+          insPolicy: String(r['Insurance Policy No'] || existingMatch?.insPolicy || '').trim(),
+          insExpiry: normalizeDateVal(r['Insurance Expiry Date']) || existingMatch?.insExpiry || '',
+          iloeeExpiry: normalizeDateVal(r['ILOEE Expiry Date']) || existingMatch?.iloeeExpiry || '',
+          iban: String(r['Bank IBAN'] || existingMatch?.iban || '').trim(),
+          proRemarks: String(r['PRO Remarks'] || existingMatch?.proRemarks || '').trim()
+        };
+
+        const isValid = errors.length === 0;
+        if (isValid) validCount++;
+        else issueCount++;
+
+        pendingExcelRows.push({ rowNum: idx + 2, isValid, action, errors, record });
+      });
+
+      document.getElementById('excelPreviewBox').classList.remove('hidden');
+      document.getElementById('excelSummaryBadges').innerHTML = `
+        <span class="px-2.5 py-1 rounded-full bg-slate-200 text-slate-800 font-semibold">Total Rows: ${pendingExcelRows.length}</span>
+        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Ready: ${validCount}</span>
+        <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-semibold">Issues / Skipped: ${issueCount}</span>
+      `;
+
+      document.getElementById('excelPreviewBody').innerHTML = pendingExcelRows.map(item => `
+        <tr class="${item.isValid ? '' : 'bg-rose-50/70'}">
+          <td class="py-2 px-3 font-mono">${item.rowNum}</td>
+          <td class="py-2 px-3">
+            ${item.isValid
+              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">${item.action}</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold">Error</span>`}
+          </td>
+          <td class="py-2 px-3 font-medium">${escapeHtml(item.record.fullName || '—')}</td>
+          <td class="py-2 px-3">${escapeHtml(item.record.passportNo || '—')}</td>
+          <td class="py-2 px-3">${escapeHtml(item.record.eidNo || '—')}</td>
+          <td class="py-2 px-3">${escapeHtml(item.record.visaExpiry || '—')}</td>
+          <td class="py-2 px-3 text-rose-700">${escapeHtml(item.errors.join(', ') || 'Valid')}</td>
+        </tr>
+      `).join('');
+    }
+
+    function commitExcelImport() {
+      if (state.role !== 'Admin') {
+        showToast('Staff/Viewer role cannot import records.', 'error');
+        return;
+      }
+      const validItems = pendingExcelRows.filter(x => x.isValid);
+      if (!validItems.length) {
+        showToast('No valid rows to import.', 'warning');
+        return;
+      }
+
+      let added = 0, updated = 0;
+      validItems.forEach(({ action, record }) => {
+        if (action === 'UPDATE') {
+          const idx = state.employees.findIndex(e => e.id === record.id || e.passportNo === record.passportNo);
+          if (idx >= 0) {
+            state.employees[idx] = { ...state.employees[idx], ...record };
+            updated++;
+          }
+        } else {
+          state.employees.push(record);
+          added++;
+        }
+      });
+
+      addAuditLog('Excel Bulk Import', `Imported ${validItems.length} rows (${added} added, ${updated} updated)`);
+      persistState(true);
+      renderAll();
+      pendingExcelRows = [];
+      document.getElementById('excelPreviewBox').classList.add('hidden');
+      document.getElementById('excelFileInput').value = '';
+      showToast(`Import complete: ${added} added, ${updated} updated`, 'success');
+    }
+
+    // ==================== PRINT & PDF REPORTS ====================
+    function quickPrintEmployee(empId) {
+      switchTab('prints');
+      document.getElementById('printEmployeeSelect').value = empId;
+      document.getElementById('printDocType').value = 'profile';
+      renderPrintPreview();
+      setTimeout(triggerPrint, 120);
+    }
+
+    function triggerPrint() {
+      const html = document.getElementById('printPreviewWrapper').innerHTML;
+      const area = document.getElementById('printableArea');
+      area.innerHTML = html;
+      area.classList.remove('hidden');
+      window.print();
+      area.classList.add('hidden');
+      addAuditLog('Printed Document', `Generated A4 print layout (${document.getElementById('printDocType').value})`);
+      persistState(false);
+    }
+
+    function renderPrintPreview() {
+      const empId = document.getElementById('printEmployeeSelect')?.value;
+      const docType = document.getElementById('printDocType')?.value || 'profile';
+      const emp = state.employees.find(e => e.id === empId) || state.employees[0];
+      const wrap = document.getElementById('printPreviewWrapper');
+
+      if (!emp && (docType === 'profile' || docType === 'bundle')) {
+        wrap.innerHTML = `<p class="text-sm text-slate-500">No employee selected.</p>`;
+        return;
+      }
+
+      if (docType === 'profile') {
+        wrap.innerHTML = `
+          <div class="space-y-6">
+            <div class="flex items-start justify-between border-b-2 border-slate-900 pb-4">
+              <div>
+                <p class="text-xs uppercase tracking-wider text-slate-500 font-bold">UAE HR & PRO Compliance Record</p>
+                <h3 class="text-2xl font-extrabold text-slate-900 mt-1">${escapeHtml(emp.fullName)}</h3>
+                <p class="text-xs text-slate-600">Employee ID: <strong>${escapeHtml(emp.empId)}</strong> • Sponsor: <strong>${escapeHtml(emp.sponsor)}</strong></p>
+              </div>
+              <div class="text-right text-xs text-slate-500">
+                <p>Generated: ${new Date().toLocaleDateString()}</p>
+                <p>Status: <strong>${escapeHtml(emp.empStatus)}</strong></p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+              <div class="border border-slate-200 rounded-lg p-4 space-y-1.5">
+                <h4 class="font-bold text-slate-900 uppercase text-xs border-b pb-1 mb-2">Personal & Employment</h4>
+                <p><strong>Nationality:</strong> ${escapeHtml(emp.nationality)} • <strong>Gender:</strong> ${escapeHtml(emp.gender)}</p>
+                <p><strong>Date of Birth:</strong> ${escapeHtml(emp.dob || '—')}</p>
+                <p><strong>Mobile:</strong> ${escapeHtml(emp.mobile)} • <strong>Email:</strong> ${escapeHtml(emp.email || '—')}</p>
+                <p><strong>Visa Designation:</strong> ${escapeHtml(emp.visaDesignation)} (${escapeHtml(emp.jobTitle || '—')})</p>
+                <p><strong>Joining Date:</strong> ${escapeHtml(emp.joiningDate || '—')}</p>
+                <p><strong>Salary (Basic / Total):</strong> AED ${emp.basicSalary} / AED ${emp.totalSalary}</p>
+              </div>
+
+              <div class="border border-slate-200 rounded-lg p-4 space-y-1.5">
+                <h4 class="font-bold text-slate-900 uppercase text-xs border-b pb-1 mb-2">Passport, Visa & Emirates ID</h4>
+                <p><strong>Passport No.:</strong> ${escapeHtml(emp.passportNo)} (Exp: <strong>${escapeHtml(emp.passportExpiry || '—')}</strong>)</p>
+                <p><strong>Emirates ID:</strong> ${escapeHtml(emp.eidNo || '—')} (Exp: <strong>${escapeHtml(emp.eidExpiry || '—')}</strong>)</p>
+                <p><strong>Visa File No.:</strong> ${escapeHtml(emp.visaFileNo || '—')} • <strong>UID:</strong> ${escapeHtml(emp.uidNo || '—')}</p>
+                <p><strong>Visa Validity:</strong> ${escapeHtml(emp.visaIssue || '—')} to <strong>${escapeHtml(emp.visaExpiry || '—')}</strong></p>
+                <p><strong>Labour Card:</strong> ${escapeHtml(emp.labourNo || '—')} (Exp: ${escapeHtml(emp.labourExpiry || '—')})</p>
+                <p><strong>Insurance / ILOEE:</strong> ${escapeHtml(emp.insPolicy || '—')} (Exp: ${escapeHtml(emp.insExpiry || '—')})</p>
+              </div>
+            </div>
+
+            <div class="border border-slate-200 rounded-lg p-4 text-xs">
+              <h4 class="font-bold text-slate-900 uppercase text-xs mb-1">PRO Remarks & IBAN</h4>
+              <p class="text-slate-700 mb-2">${escapeHtml(emp.proRemarks || 'No PRO remarks recorded.')}</p>
+              <p class="text-slate-500"><strong>WPS IBAN:</strong> ${escapeHtml(emp.iban || '—')} • <strong>Emergency Contact:</strong> ${escapeHtml(emp.emergency || '—')}</p>
+            </div>
+          </div>
+        `;
+      } else if (docType === 'bundle') {
+        wrap.innerHTML = `
+          <div class="space-y-5">
+            <div class="border-b-2 border-slate-900 pb-3">
+              <h3 class="text-xl font-bold text-slate-900">Merged Compliance Document Bundle — ${escapeHtml(emp.fullName)}</h3>
+              <p class="text-xs text-slate-600">Employee ID: ${escapeHtml(emp.empId)} • Passport: ${escapeHtml(emp.passportNo)} • EID: ${escapeHtml(emp.eidNo || '—')}</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center space-y-2">
+                <p class="font-bold text-slate-900">1. Passport Copy</p>
+                <p class="text-slate-600">No: <strong>${escapeHtml(emp.passportNo)}</strong></p>
+                <p class="text-slate-600">Expiry: <strong>${escapeHtml(emp.passportExpiry || '—')}</strong></p>
+                <p class="text-emerald-700 font-medium">${escapeHtml(emp.passportScanName || 'Scan file pending upload')}</p>
+              </div>
+              <div class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center space-y-2">
+                <p class="font-bold text-slate-900">2. Residence Visa Copy</p>
+                <p class="text-slate-600">File: <strong>${escapeHtml(emp.visaFileNo || '—')}</strong></p>
+                <p class="text-slate-600">Expiry: <strong>${escapeHtml(emp.visaExpiry || '—')}</strong></p>
+                <p class="text-emerald-700 font-medium">${escapeHtml(emp.visaScanName || 'Scan file pending upload')}</p>
+              </div>
+              <div class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center space-y-2">
+                <p class="font-bold text-slate-900">3. Emirates ID (Front/Back)</p>
+                <p class="text-slate-600">EID: <strong>${escapeHtml(emp.eidNo || '—')}</strong></p>
+                <p class="text-slate-600">Expiry: <strong>${escapeHtml(emp.eidExpiry || '—')}</strong></p>
+                <p class="text-emerald-700 font-medium">${escapeHtml(emp.eidScanName || 'Scan file pending upload')}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        const rows = state.employees.filter(e => {
+          if (docType === 'roster') return true;
+          const s = getEmployeeComplianceSummary(e);
+          return s.minDays <= 90;
+        });
+        wrap.innerHTML = `
+          <div class="space-y-4">
+            <div class="border-b-2 border-slate-900 pb-3 flex items-center justify-between">
+              <div>
+                <h3 class="text-xl font-bold text-slate-900">${docType === 'roster' ? 'Active Employee Master Roster' : 'Upcoming & Expiring Documents Report'}</h3>
+                <p class="text-xs text-slate-500">Generated on ${new Date().toLocaleString()} • Total Rows: ${rows.length}</p>
+              </div>
+            </div>
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-300 bg-slate-50">
+                  <th class="py-2 px-2">ID</th>
+                  <th class="py-2 px-2">Name</th>
+                  <th class="py-2 px-2">Sponsor</th>
+                  <th class="py-2 px-2">Passport Exp</th>
+                  <th class="py-2 px-2">Visa Exp</th>
+                  <th class="py-2 px-2">EID Exp</th>
+                  <th class="py-2 px-2">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${rows.map(r => {
+                  const st = classifyDays(getEmployeeComplianceSummary(r).minDays);
+                  return `<tr>
+                    <td class="py-2 px-2 font-mono">${escapeHtml(r.empId)}</td>
+                    <td class="py-2 px-2 font-semibold">${escapeHtml(r.fullName)}</td>
+                    <td class="py-2 px-2">${escapeHtml(r.sponsor)}</td>
+                    <td class="py-2 px-2">${escapeHtml(r.passportExpiry || '—')}</td>
+                    <td class="py-2 px-2">${escapeHtml(r.visaExpiry || '—')}</td>
+                    <td class="py-2 px-2">${escapeHtml(r.eidExpiry || '—')}</td>
+                    <td class="py-2 px-2">${st.label}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    // ==================== LOCAL FOLDER & 24H / 30D BACKUP ENGINE ====================
+    function getCycleInfo() {
+      const startMs = new Date(state.cycleStartIso || Date.now()).getTime();
+      const elapsedDays = Math.floor((Date.now() - startMs) / DAY_MS);
+      const dayInCycle = Math.min(CYCLE_DAYS, Math.max(1, elapsedDays + 1));
+      const nextRenewalDate = new Date(startMs + CYCLE_DAYS * DAY_MS);
+      return { elapsedDays, dayInCycle, nextRenewalDate };
+    }
+
+    function enforce24hAnd30dSchedule(manualTrigger = false) {
+      const now = Date.now();
+      const cycle = getCycleInfo();
+
+      // Renew every 30 days
+      if (cycle.elapsedDays >= CYCLE_DAYS) {
+        renewThirtyDayCycleNow(true);
+      }
+
+      const lastBackupMs = state.lastBackupIso ? new Date(state.lastBackupIso).getTime() : 0;
+      const due24h = !state.lastBackupIso || (now - lastBackupMs >= DAY_MS);
+
+      if (manualTrigger || due24h) {
+        createBackupSnapshot(manualTrigger ? 'Manual 24h Snapshot' : 'Auto 24h Snapshot');
+      } else {
+        updateBackupLabels();
+      }
+    }
+
+    function runAutoBackupNow(showMsg = true) {
+      enforce24hAnd30dSchedule(true);
+      if (showMsg) showToast('24-hour backup snapshot created', 'success');
+    }
+
+    function renewThirtyDayCycleNow(automatic = false) {
+      createBackupSnapshot(`30-Day Cycle #${state.cycleNumber} Archive`);
+      state.cycleNumber = (state.cycleNumber || 1) + 1;
+      state.cycleStartIso = new Date().toISOString();
+
+      // Retain 30-day cycle archives plus up to 30 recent daily backups
+      const archives = state.backups.filter(b => String(b.type).includes('30-Day Cycle'));
+      const dailies = state.backups.filter(b => !String(b.type).includes('30-Day Cycle')).slice(0, 30);
+      state.backups = [...archives, ...dailies];
+
+      addAuditLog('30-Day Backup Cycle Renewed', `Started Cycle #${state.cycleNumber} (${automatic ? 'Automatic 30d renewal' : 'Manual renewal'})`);
+      persistState(true);
+      renderBackupHistory();
+      updateBackupLabels();
+      showToast(`30-day backup cycle renewed (Cycle #${state.cycleNumber})`, 'info');
+    }
+
+    function createBackupSnapshot(typeLabel) {
+      const nowIso = new Date().toISOString();
+      const stamp = nowIso.replace(/[:.]/g, '-').slice(0, 16);
+      const cycle = getCycleInfo();
+      const snap = {
+        id: `BKP-${Date.now()}`,
+        filename: `backup_${stamp}.json`,
+        createdAt: new Date(nowIso).toLocaleString(),
+        cycleDay: `Day ${cycle.dayInCycle} of ${CYCLE_DAYS} (Cycle #${state.cycleNumber})`,
+        type: typeLabel,
+        recordCount: state.employees.length,
+        payload: {
+          employees: state.employees,
+          auditLogs: state.auditLogs,
+          cycleNumber: state.cycleNumber,
+          cycleStartIso: state.cycleStartIso
+        }
+      };
+
+      state.backups.unshift(snap);
+      if (state.backups.length > 60) state.backups = state.backups.slice(0, 60);
+      state.lastBackupIso = nowIso;
+
+      addAuditLog('Backup Snapshot Created', `${snap.filename} (${typeLabel}, ${snap.recordCount} records)`);
+      persistState(true);
+      renderBackupHistory();
+      updateBackupLabels();
+      renderDashboard();
+    }
+
+    function restoreBackupSnapshot(snapId) {
+      if (state.role !== 'Admin') {
+        showToast('Switch to Admin role to restore a backup snapshot.', 'error');
+        return;
+      }
+      const snap = state.backups.find(b => b.id === snapId);
+      if (!snap || !snap.payload) return;
+      if (!confirm(`Restore database from ${snap.filename} (${snap.recordCount} records)?`)) return;
+
+      state.employees = snap.payload.employees || state.employees;
+      state.auditLogs = snap.payload.auditLogs || state.auditLogs;
+      addAuditLog('Restored Backup', `Restored from ${snap.filename}`);
+      persistState(true);
+      renderAll();
+      showToast(`Restored ${snap.filename}`, 'success');
+    }
+
+    async function linkLocalFolder() {
+      if (!('showDirectoryPicker' in window)) {
+        showToast('Your browser does not support direct folder linking. Use Chrome/Edge or JSON/Excel downloads.', 'warning');
+        return;
+      }
+      try {
+        dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        state.folderName = dirHandle.name;
+        addAuditLog('Linked Local Folder', `Connected directory "${dirHandle.name}" for live saves & backups`);
+        persistState(false);
+        await syncAllToFolder(true);
+        updateFolderUI();
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          showToast('Folder access canceled or blocked: ' + err.message, 'error');
+        }
+      }
+    }
+
+    async function syncAllToFolder(notifyUser = false) {
+      if (!dirHandle) return;
+      try {
+        await writeTextFileToDir(dirHandle, 'crm_database.json', JSON.stringify({
+          updatedAt: new Date().toISOString(),
+          cycleNumber: state.cycleNumber,
+          cycleStartIso: state.cycleStartIso,
+          lastBackupIso: state.lastBackupIso,
+          employees: state.employees
+        }, null, 2));
+
+        await writeTextFileToDir(dirHandle, 'activity_log.json', JSON.stringify(state.auditLogs, null, 2));
+
+        const wb = buildWorkbookFromEmployees(state.employees);
+        const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        const excelHandle = await dirHandle.getFileHandle('employees_snapshot.xlsx', { create: true });
+        const ew = await excelHandle.createWritable();
+        await ew.write(new Uint8Array(wbOut));
+        await ew.close();
+
+        const latestSnap = state.backups[0];
+        if (latestSnap) {
+          const bkpDir = await dirHandle.getDirectoryHandle('backups', { create: true });
+          await writeTextFileToDir(bkpDir, latestSnap.filename, JSON.stringify(latestSnap, null, 2));
+          await writeTextFileToDir(bkpDir, 'backup_manifest.json', JSON.stringify(state.backups.map(({ payload, ...meta }) => meta), null, 2));
+        }
+
+        if (notifyUser) showToast(`Synced live data & backup to folder "${dirHandle.name}"`, 'success');
+      } catch (err) {
+        console.error('Folder sync failed:', err);
+        if (notifyUser) showToast('Could not write to folder: ' + err.message, 'error');
+      }
+    }
+
+    async function writeTextFileToDir(parentDir, filename, text) {
+      const fh = await parentDir.getFileHandle(filename, { create: true });
+      const w = await fh.createWritable();
+      await w.write(text);
+      await w.close();
+    }
+
+    function downloadJsonBackup() {
+      const blob = new Blob([JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        cycleNumber: state.cycleNumber,
+        employees: state.employees,
+        backups: state.backups
+      }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Suraiya_HR_CRM_Backup_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded JSON database snapshot', 'success');
+    }
+
+    function updateFolderUI() {
+      const dot = document.getElementById('folderDot');
+      const label = document.getElementById('folderStatusLabel');
+      const detail = document.getElementById('folderDetailText');
+
+      if (dirHandle || state.folderName) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        const activeName = dirHandle ? dirHandle.name : state.folderName;
+        label.textContent = dirHandle ? `Folder: ${activeName} (Live)` : `Folder: ${activeName} (Re-link session)`;
+        detail.textContent = dirHandle
+          ? `Active live write handle on "${activeName}". Every save, delete, import, and 24h backup writes directly to disk.`
+          : `Previously linked folder "${activeName}". Click "Link / Change Local Folder" to re-grant write access for this browser session.`;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        label.textContent = 'Local Folder: Not Linked';
+        detail.textContent = 'Currently saving to browser storage. Link a local folder to automatically write JSON, Excel, documents, and 24h/30d backups to disk.';
+      }
+      updateBackupLabels();
+    }
+
+    function updateBackupLabels() {
+      const cycle = getCycleInfo();
+      document.getElementById('cycleStatusPill').textContent = `Cycle #${state.cycleNumber} • Day ${cycle.dayInCycle} of ${CYCLE_DAYS}`;
+      document.getElementById('lastBackupTimeLabel').textContent = state.lastBackupIso
+        ? new Date(state.lastBackupIso).toLocaleString()
+        : 'Pending';
+      document.getElementById('nextRenewalDateLabel').textContent = cycle.nextRenewalDate.toLocaleDateString();
+    }
+
+    function renderBackupHistory() {
+      const tbody = document.getElementById('backupHistoryBody');
+      if (!state.backups.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-5 text-center text-slate-400">No backup snapshots recorded yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.backups.map(b => `
+        <tr>
+          <td class="py-2.5 px-3 font-mono font-semibold text-slate-800">${escapeHtml(b.filename)}</td>
+          <td class="py-2.5 px-3 text-slate-600">${escapeHtml(b.createdAt)}</td>
+          <td class="py-2.5 px-3 text-slate-600">${escapeHtml(b.cycleDay)}</td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">${escapeHtml(b.type)}</span></td>
+          <td class="py-2.5 px-3 font-semibold">${b.recordCount}</td>
+          <td class="py-2.5 px-3 text-right">
+            <button onclick="restoreBackupSnapshot('${b.id}')" class="px-2.5 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold">Restore</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAuditLog() {
+      const container = document.getElementById('auditLogList');
+      if (!state.auditLogs.length) {
+        container.innerHTML = `<p class="text-slate-400 py-4">No activity recorded yet.</p>`;
+        return;
+      }
+      container.innerHTML = state.auditLogs.map(log => `
+        <div class="py-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="font-bold text-slate-900">${escapeHtml(log.action)}</span>
+            <span class="text-slate-600"> — ${escapeHtml(log.details)}</span>
+          </div>
+          <div class="text-slate-400 text-[11px]">
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium mr-2">${escapeHtml(log.actorRole)}</span>
+            ${escapeHtml(log.timestamp)}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== ALERTS DIGEST & UTILITIES ====================
+    const NOTIFY_KEY = 'tasheelpro_notify_v1';
+    function loadNotify() { try { return JSON.parse(localStorage.getItem(NOTIFY_KEY)) || {}; } catch (e) { return {}; } }
+    function saveNotifySettings() {
+      const s = { phone: document.getElementById('notifyPhone').value.trim(), email: document.getElementById('notifyEmail').value.trim() };
+      try { localStorage.setItem(NOTIFY_KEY, JSON.stringify(s)); showToast('Alert contacts saved', 'success'); }
+      catch (e) { showToast('Could not save contacts', 'error'); }
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+      const s = loadNotify();
+      document.getElementById('notifyPhone').value = s.phone || '';
+      document.getElementById('notifyEmail').value = s.email || '';
+    });
+
+    function buildDigestText(maxLines) {
+      const rows = [];
+      state.employees.forEach(emp => getEmployeeComplianceSummary(emp).checks.forEach(ch => {
+        const c = classifyDays(ch.days);
+        if (c.tier !== 'VALID') rows.push({ emp, ch, c });
+      }));
+      rows.sort((a, b) => a.ch.days - b.ch.days);
+      const lines = rows.slice(0, maxLines).map(r => {
+        const icon = r.c.tier === 'EXPIRED' ? '🔴' : r.c.tier === 'CRITICAL' ? '🟠' : '🟡';
+        return `${icon} ${r.emp.fullName} - ${r.ch.doc}: ${r.c.label} (${r.ch.date})`;
+      });
+      if (rows.length > maxLines) lines.push(`...and ${rows.length - maxLines} more. Open the CRM for the full list.`);
+      const head = `Suraiya HR - Document Expiry Alert (${new Date().toISOString().slice(0, 10)})\n${rows.length} document(s) need attention:\n`;
+      return { count: rows.length, text: head + '\n' + lines.join('\n') };
+    }
+
+    function sendAlertDigest(channel) {
+      const cfg = loadNotify();
+      const isEmail = channel === 'Email';
+      const target = isEmail ? cfg.email : (cfg.phone || '').replace(/\D/g, '');
+      if (!target) { showToast(`Please enter and save the ${isEmail ? 'email address' : 'WhatsApp number'} first.`, 'warning'); return; }
+      const d = buildDigestText(isEmail ? 40 : 15);
+      if (!d.count) { showToast('No upcoming or expired documents - nothing to send.', 'success'); return; }
+      addAuditLog(`${isEmail ? 'Email' : 'WhatsApp'} Digest`, `Alert for ${d.count} document(s)`);
+      persistState(false);
+      renderAuditLog();
+      const subject = 'Suraiya HR Expiry Alert - ' + d.count + ' document(s)';
+      fetch('http://localhost:3939/send', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channel: isEmail ? 'email' : 'whatsapp', to: isEmail ? target : '+' + target, subject, text: d.text })
+      }).then(r => r.json()).then(j => {
+        if (j.ok) showToast(`${isEmail ? 'Email' : 'WhatsApp'} alert sent directly.`, 'success');
+        else showToast('Send failed: ' + j.error, 'error');
+      }).catch(() => {
+        showToast('Sender service is not running (start-sender.bat). Opening manual send instead.', 'warning');
+        const url = isEmail
+          ? `mailto:${encodeURIComponent(target)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(d.text)}`
+          : `https://wa.me/${target}?text=${encodeURIComponent(d.text)}`;
+        window.open(url, '_blank');
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const colors = {
+        success: 'bg-emerald-900 text-emerald-100 border-emerald-700',
+        error: 'bg-rose-900 text-rose-100 border-rose-700',
+        warning: 'bg-amber-900 text-amber-100 border-amber-700',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl border shadow-lg text-xs font-medium ${colors[type] || colors.info}`;
+      el.textContent = message;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/"/g, '&quot;');
+    }
+  </script>
+
+<style>
+  #lockScreen{position:fixed;inset:0;z-index:100;background:#14323a;display:flex;align-items:center;justify-content:center;padding:16px;font-family:'Manrope','Segoe UI',sans-serif}
+  .lk-card{background:#fff;border-radius:16px;padding:28px;width:100%;max-width:380px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+  .lk-card h1{font-size:1.4rem;font-weight:800;color:#14323a;margin:0 0 4px}
+  .lk-card p{font-size:.8rem;color:#5b7176;margin:0 0 18px}
+  .lk-card label{display:block;font-size:.75rem;font-weight:700;color:#14323a;margin:12px 0 4px}
+  .lk-card input,.lk-card select{width:100%;padding:10px 12px;border:1px solid #c9d6d3;border-radius:10px;font-size:.95rem;background:#fff}
+  .lk-card button.lk-go{margin-top:18px;width:100%;padding:11px;border:0;border-radius:10px;background:#0b7a75;color:#fff;font-weight:700;font-size:.95rem;cursor:pointer}
+  .lk-card button.lk-go:disabled{opacity:.6;cursor:wait}
+  .lk-msg{min-height:1.2em;margin-top:10px;font-size:.8rem;color:#c4314b;font-weight:600}
+  #lkDlg{border:0;border-radius:16px;padding:0;max-width:400px;width:calc(100% - 32px)} #lkDlg::backdrop{background:rgba(15,38,44,.6)}
+</style>
+<div id="lockScreen"><form class="lk-card" onsubmit="return unlockApp(event)">
+  <h1>Suraiya HR</h1><p>Employee &amp; visa compliance. Please log in.</p>
+  <label for="lockUser">Login as</label>
+  <select id="lockUser"><option value="Admin">Admin</option><option value="Viewer">Viewer</option></select>
+  <label for="lockPass">Password</label>
+  <input id="lockPass" type="password" autocomplete="current-password" required />
+  <button class="lk-go" id="lockBtn" type="submit">Open dashboard</button>
+  <div class="lk-msg" id="lockMsg"></div>
+</form></div>
+<dialog id="lkDlg"><div class="lk-card">
+  <h1>Save changes</h1><p>This makes a new locked data file. Upload it to GitHub to update the website. Set both passwords (10+ characters each, different from each other).</p>
+  <label>Admin password</label><input id="lkAdmin" type="password" autocomplete="new-password" />
+  <label>Viewer password</label><input id="lkView" type="password" autocomplete="new-password" />
+  <button class="lk-go" id="lkSave" type="button" onclick="doExportLocked()">Download data.enc.json</button>
+  <button type="button" onclick="lkDlg.close()" style="margin-top:8px;width:100%;padding:9px;border:1px solid #c9d6d3;border-radius:10px;background:#fff;cursor:pointer">Cancel</button>
+  <div class="lk-msg" id="lkErr"></div>
+</div></dialog>
+<style>#roleAdminBtn,#roleViewerBtn{display:none!important} div:has(> #roleAdminBtn){display:none!important}</style>
+<script>
+(function(){
+  const TE=new TextEncoder(), TD=new TextDecoder(), ITER=600000;
+  const b64=b=>{const u=new Uint8Array(b);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s);};
+  const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  async function dk(pw,salt){const k=await crypto.subtle.importKey('raw',TE.encode(pw),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ITER,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+  async function seal(pw,obj){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+    const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await dk(pw,salt),TE.encode(JSON.stringify(obj)));
+    return {salt:b64(salt),iv:b64(iv),ct:b64(ct)};}
+  async function unseal(pw,box){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(box.iv)},await dk(pw,unb64(box.salt)),unb64(box.ct));return JSON.parse(TD.decode(pt));}
+  async function lockedFile(adminPw,viewPw,emps){return {v:1,Admin:await seal(adminPw,{role:'Admin',employees:emps}),Viewer:await seal(viewPw,{role:'Viewer',employees:emps})};}
+  function saveJson(name,obj){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+
+  window.unlockApp=async function(e){
+    e.preventDefault();
+    const btn=document.getElementById('lockBtn'),msg=document.getElementById('lockMsg');
+    msg.textContent='';btn.disabled=true;btn.textContent='Checking...';
+    try{
+      let file;
+      try{const r=await fetch('data.enc.json',{cache:'no-store'});if(!r.ok)throw 0;file=await r.json();}
+      catch(_){msg.textContent='Data file not found. Ask the administrator.';return false;}
+      const who=document.getElementById('lockUser').value;
+      let p;
+      try{p=await unseal(document.getElementById('lockPass').value,file[who]);}
+      catch(_){msg.textContent='Wrong password. Please try again.';return false;}
+      window.__role=(p.role==='Admin')?'Admin':'Staff/Viewer';
+      state.employees=p.employees||[];
+      setRole(window.__role);
+      renderAll();
+      document.getElementById('lockPass').value='';
+      document.getElementById('lockScreen').style.display='none';
+      let t;const idle=()=>{clearTimeout(t);t=setTimeout(()=>location.reload(),15*60*1000);};
+      ['mousemove','keydown','click','touchstart'].forEach(ev=>addEventListener(ev,idle,{passive:true}));idle();
+    }finally{btn.disabled=false;btn.textContent='Open dashboard';}
+    return false;
+  };
+  const _setRole=window.setRole;
+  window.setRole=function(){_setRole(window.__role||'Staff/Viewer');};
+  window.exportLockedData=function(){if(window.__role!=='Admin')return;document.getElementById('lkErr').textContent='';document.getElementById('lkDlg').showModal();};
+  window.doExportLocked=async function(){
+    const a=document.getElementById('lkAdmin').value,v=document.getElementById('lkView').value,err=document.getElementById('lkErr');
+    if(a.length<10||v.length<10){err.textContent='Both passwords need at least 10 characters.';return;}
+    if(a===v){err.textContent='Admin and Viewer passwords must be different.';return;}
+    const b=document.getElementById('lkSave');b.disabled=true;b.textContent='Locking...';
+    try{saveJson('data.enc.json',await lockedFile(a,v,state.employees));
+      document.getElementById('lkAdmin').value='';document.getElementById('lkView').value='';document.getElementById('lkDlg').close();
+      showToast('Locked file downloaded. Upload it to GitHub to update the website.','success');}
+    finally{b.disabled=false;b.textContent='Download data.enc.json';}
+  };
+})();
+</script>
+
+</body>
+</html>
